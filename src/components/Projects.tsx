@@ -12,9 +12,9 @@ import {
   ExternalLink,
   Smartphone,
   Globe,
-  Code2,
   Play,
   Clapperboard,
+  Check,
   ImageOff,
   ChevronLeft,
   ChevronRight,
@@ -1205,13 +1205,13 @@ const DialogFeatures = memo(function DialogFeatures({ project }: { project: Proj
       <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-primary">
         Key Features
       </h4>
-      <ul className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+      <ul className="grid min-w-0 grid-cols-1 gap-2.5">
         {project.features.map((f) => (
           <li
             key={f}
             className="flex min-w-0 items-start gap-2.5 text-sm leading-snug text-muted-foreground"
           >
-            <Code2 size={14} className="mt-0.5 shrink-0 text-primary" /> {f}
+            <Check size={14} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" /> {f}
           </li>
         ))}
       </ul>
@@ -1457,7 +1457,7 @@ const Projects = () => {
             <AnimatePresence>
               {open && selected && (
                 <DialogContentStatic
-                  className="modern-card flex max-h-[90vh] w-full max-w-[95vw] flex-col gap-0 overflow-hidden border-border/50 bg-card p-0 shadow-2xl md:max-w-4xl"
+                  className="modern-card flex max-h-[90vh] w-full max-w-[95vw] flex-col gap-0 overflow-hidden border-border/60 bg-card p-0 md:max-w-4xl"
                   onPointerDownOutside={(e) => {
                     // The fullscreen lightbox lives in a body portal, outside this
                     // content — don't let Radix dismiss the details while it's open.
@@ -1485,12 +1485,47 @@ const Projects = () => {
                     className="flex min-h-0 min-w-0 flex-1 flex-col"
                   >
                     <DialogHeader className="shrink-0 px-6 pt-6 text-left md:px-8 md:pt-7">
-                      <DialogTitle className="mb-3 break-words pr-8 text-xl font-bold text-foreground md:text-3xl">
+                      <div className="mb-3 flex flex-wrap items-center gap-2">
+                        <Badge
+                          variant="outline"
+                          className="gap-1.5 rounded-full border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-accent-strong"
+                        >
+                          {selected.kind === "mobile" ? <Smartphone size={13} aria-hidden="true" /> : <Globe size={13} aria-hidden="true" />}
+                          {selected.kind === "mobile" ? "Mobile App" : "Web App"}
+                        </Badge>
+                        <Badge
+                          variant="outline"
+                          className="rounded-full border-border/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+                        >
+                          {selected.role}
+                        </Badge>
+                        {selected.demoKind === "play" && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/10 px-2.5 py-1 text-[11px] font-semibold text-success">
+                            <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                            Live on store
+                          </span>
+                        )}
+                      </div>
+                      <DialogTitle className="mb-3 break-words pr-8 text-xl font-bold leading-tight tracking-tight text-foreground md:text-3xl">
                         {selected.title}
                       </DialogTitle>
                       <DialogDescription className="break-words text-sm leading-relaxed text-muted-foreground md:text-base">
                         {selected.description}
                       </DialogDescription>
+                      <dl className="mt-5 grid grid-cols-3 divide-x divide-border/40 overflow-hidden rounded-lg border border-border/50">
+                        <div className="px-4 py-3">
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Platform</dt>
+                          <dd className="mt-1 text-sm font-semibold text-foreground">{selected.kind === "mobile" ? "Mobile" : "Web"}</dd>
+                        </div>
+                        <div className="px-4 py-3">
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Role</dt>
+                          <dd className="mt-1 truncate text-sm font-semibold text-foreground" title={selected.role}>{selected.role}</dd>
+                        </div>
+                        <div className="px-4 py-3">
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Screens</dt>
+                          <dd className="mt-1 text-sm font-semibold text-foreground">{Math.max(selected.screenshots.length, 1)}</dd>
+                        </div>
+                      </dl>
                     </DialogHeader>
 
                     <div className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto px-6 py-6 md:space-y-8 md:px-8">
@@ -1524,9 +1559,10 @@ const Projects = () => {
                         )}
                       </div>
 
-                      <DialogTechStack project={selected} />
-
-                      <DialogFeatures project={selected} />
+                      <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+                        <DialogTechStack project={selected} />
+                        <DialogFeatures project={selected} />
+                      </div>
                     </div>
 
                     <div className="flex shrink-0 flex-row gap-3 border-t border-border/30 px-6 py-4 md:px-8">

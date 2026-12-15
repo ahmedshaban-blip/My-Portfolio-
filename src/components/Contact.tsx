@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Mail, MapPin, Phone, Send } from "lucide-react";
+import { Check, CheckCircle2, Copy, ExternalLink, Loader2, Mail, MapPin, Phone, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,132 +13,125 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { contact, location, locationShort } from "@/data/profile";
 
-/** Local alias so the copy-to-clipboard helpers below read cleanly. */
 const CONTACT_EMAIL = contact.email;
 const NAME_MAX = 100;
 const EMAIL_MAX = 254;
 const MESSAGE_MAX = 2000;
-// Conservative mailto URL budget: long URLs are truncated by some mail clients.
-const MAILTO_MAX_LENGTH = 1800;
 
 const contactSchema = z.object({
   name: z
     .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(NAME_MAX, `Name must be at most ${NAME_MAX} characters`),
+    .trim()
+    .min(1, "Please enter your name")
+    .max(NAME_MAX, `Name must be ${NAME_MAX} characters or less`),
   email: z
     .string()
-    .email("Invalid email address")
-    .max(EMAIL_MAX, `Email must be at most ${EMAIL_MAX} characters`),
+    .trim()
+    .min(1, "Please enter your email")
+    .max(EMAIL_MAX, `Email must be ${EMAIL_MAX} characters or less`)
+    .email("Please enter a valid email address"),
   message: z
     .string()
-    .min(10, "Message must be at least 10 characters")
-    .max(MESSAGE_MAX, `Message must be at most ${MESSAGE_MAX} characters`),
+    .trim()
+    .min(1, "Please enter a message")
+    .max(MESSAGE_MAX, `Message must be ${MESSAGE_MAX} characters or less`),
+  website: z.string().optional(),
 });
 
 type ContactForm = z.infer<typeof contactSchema>;
 
-/**
- * PERFORMANCE: `watch("message")` in the section re-rendered the whole form,
- * the info cards and every motion wrapper on each keystroke. Isolating the
- * subscription in a leaf keeps typing off the expensive subtree.
- */
-const MessageCount = ({ control }: { control: Control<ContactForm> }) => {
-  const value = useWatch({ control, name: "message" }) ?? "";
+function MessageCounter({ control }: { control: Control<ContactForm> }) {
+  const message = useWatch({ control, name: "message" }) ?? "";
   return (
-    <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-      {value.length}/{MESSAGE_MAX}
+    <span className="text-xs text-muted-foreground tabular-nums">
+      {message.length}/{MESSAGE_MAX}
     </span>
   );
-};
+}
 
 const Contact = () => {
   const [copied, setCopied] = useState(false);
-  const [mailtoBlocked, setMailtoBlocked] = useState(false);
-  const copyTimer = useRef<number | null>(null);
+  const [deliveryFallback, setDeliveryFallback] = useState(false);
+  const [sentSuccess, setSentSuccess] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    };
+  }, []);
+
   const {
     register,
     handleSubmit,
     reset,
+    getValues,
     control,
     formState: { errors, isSubmitting },
   } = useForm<ContactForm>({
     resolver: zodResolver(contactSchema),
+    defaultValues: { name: "", email: "", message: "", website: "" },
+    mode: "onTouched",
   });
-
-
-  useEffect(() => {
-    return () => {
-      if (copyTimer.current !== null) {
-        window.clearTimeout(copyTimer.current);
-      }
-    };
-  }, []);
 
   const handleCopyEmail = async () => {
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(CONTACT_EMAIL);
-      } else {
-        const fallback = document.createElement("textarea");
-        fallback.value = CONTACT_EMAIL;
-        fallback.setAttribute("readonly", "");
-        fallback.style.position = "fixed";
-        fallback.style.opacity = "0";
-        document.body.appendChild(fallback);
-        fallback.select();
-        document.execCommand("copy");
-        fallback.remove();
-      }
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
       setCopied(true);
-      toast.success("Email address copied.", { description: CONTACT_EMAIL });
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
+      toast.success("Email copied to clipboard!");
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Copy failed.", {
-        description: `Please copy it manually: ${CONTACT_EMAIL}`,
-      });
+      toast.error(`Couldn't copy automatically — copy ${CONTACT_EMAIL} manually.`);
     }
   };
 
-  // No backend send endpoint exists in this repo (no EmailJS/Formspree/contact
-  // API route), so the honest handoff is the visitor's own email app via
-  // mailto, with a copy-email fallback when mailto is unavailable or too long.
-  const onSubmit = async (data: ContactForm) => {
-    const subject = encodeURIComponent(`Portfolio Contact - ${data.name}`);
+  const openMailtoFallback = () => {
+    const values = getValues();
+    const subject = encodeURIComponent(`Portfolio Contact - ${values.name || "Visitor"}`);
     const body = encodeURIComponent(
-      `Name: ${data.name}\nEmail: ${data.email}\n\nMessage:\n${data.message}\n`
+      `Name: ${values.name}\nEmail: ${values.email}\n\nMessage:\n${values.message}`
     );
-    const href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+  };
 
-    if (href.length > MAILTO_MAX_LENGTH) {
-      setMailtoBlocked(true);
-      toast.error("Message is too long for an email link.", {
-        description:
-          "Shorten it, or copy the address below and send from your own email app.",
-      });
-      return;
-    }
+  const onSubmit = async (data: ContactForm) => {
+    setDeliveryFallback(false);
+    setSentSuccess(false);
 
     try {
-      const mailtoLink = document.createElement("a");
-      mailtoLink.href = href;
-      mailtoLink.rel = "noopener";
-      document.body.appendChild(mailtoLink);
-      mailtoLink.click();
-      mailtoLink.remove();
-
-      toast.success("Opening your email app…", {
-        description:
-          "Your message is pre-filled there. Nothing is sent until you press Send.",
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
       });
-      setMailtoBlocked(false);
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        if (res.status === 429) {
+          toast.error(payload.error ?? "Too many messages sent. Please try again later.");
+          return;
+        }
+        setDeliveryFallback(true);
+        toast.error(payload.error ?? "Could not send message directly.", {
+          description: "Your message is preserved — you can send it via your email app or copy the address below.",
+        });
+        return;
+      }
+
+      setSentSuccess(true);
       reset();
+      toast.success("Message sent!", {
+        description: "Thanks for reaching out — Ahmed will get back to you within 24 hours.",
+      });
     } catch {
-      setMailtoBlocked(true);
-      toast.error("Could not open your email app.", {
-        description:
-          "Copy the email address below and send your message manually. Your text is preserved.",
+      setDeliveryFallback(true);
+      toast.error("Network error while sending.", {
+        description: "Your text is preserved — use the email app button or copy the address below.",
       });
     }
   };
@@ -157,9 +150,6 @@ const Contact = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* Info cards enter from their reading origin (the left gutter);
-                the form opposite them enters from the right — the two columns
-                close on the centre line. */}
             <SectionReveal className="space-y-4">
               <SectionItem direction="right">
                 <div className="uv-panel p-5 group">
@@ -217,11 +207,21 @@ const Contact = () => {
               </SectionItem>
             </SectionReveal>
 
-            {/* The form is the opposing column: it enters from the right edge,
-                closing on the info cards arriving from the left. */}
             <RevealOnScroll direction="left">
               <div className="uv-panel p-6">
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+                  {/* Honeypot anti-spam field */}
+                  <div className="hidden" aria-hidden="true">
+                    <label htmlFor="website">Website</label>
+                    <input
+                      id="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      {...register("website")}
+                    />
+                  </div>
+
                   <div>
                     <label htmlFor="name" className="text-sm font-medium mb-2 block text-foreground">
                       Name
@@ -232,104 +232,132 @@ const Contact = () => {
                       placeholder="Your name"
                       maxLength={NAME_MAX}
                       dir="auto"
+                      disabled={isSubmitting}
                       className="border-border/60 bg-background focus-visible:ring-primary/60 focus-visible:border-primary transition-colors"
                       aria-invalid={!!errors.name}
                       aria-describedby={errors.name ? "name-error" : undefined}
                     />
                     {errors.name && (
-                      <p id="name-error" className="text-sm text-destructive mt-1" role="alert">
+                      <p id="name-error" role="alert" className="mt-1.5 text-xs text-destructive">
                         {errors.name.message}
                       </p>
                     )}
                   </div>
+
                   <div>
                     <label htmlFor="email" className="text-sm font-medium mb-2 block text-foreground">
                       Email
                     </label>
                     <Input
                       id="email"
-                      {...register("email")}
                       type="email"
+                      {...register("email")}
                       placeholder="your.email@example.com"
                       maxLength={EMAIL_MAX}
                       dir="ltr"
+                      disabled={isSubmitting}
                       className="border-border/60 bg-background focus-visible:ring-primary/60 focus-visible:border-primary transition-colors"
                       aria-invalid={!!errors.email}
                       aria-describedby={errors.email ? "email-error" : undefined}
                     />
                     {errors.email && (
-                      <p id="email-error" className="text-sm text-destructive mt-1" role="alert">
+                      <p id="email-error" role="alert" className="mt-1.5 text-xs text-destructive">
                         {errors.email.message}
                       </p>
                     )}
                   </div>
+
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <label htmlFor="message" className="text-sm font-medium block text-foreground">
+                      <label htmlFor="message" className="text-sm font-medium text-foreground">
                         Message
                       </label>
-                      <MessageCount control={control} />
+                      <MessageCounter control={control} />
                     </div>
                     <Textarea
                       id="message"
                       {...register("message")}
-                      placeholder="Tell me about your project..."
+                      placeholder="Tell me about the role, project, or timeline..."
                       rows={5}
                       maxLength={MESSAGE_MAX}
                       dir="auto"
+                      disabled={isSubmitting}
                       className="border-border/60 bg-background focus-visible:ring-primary/60 focus-visible:border-primary transition-colors resize-none"
                       aria-invalid={!!errors.message}
                       aria-describedby={errors.message ? "message-error" : undefined}
                     />
                     {errors.message && (
-                      <p id="message-error" className="text-sm text-destructive mt-1" role="alert">
+                      <p id="message-error" role="alert" className="mt-1.5 text-xs text-destructive">
                         {errors.message.message}
                       </p>
                     )}
                   </div>
 
+                  <div className="pt-2">
+                    <Magnetic strength={0.2} className="w-full">
+                      <Button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-interaction"
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Sending...
+                          </>
+                        ) : (
+                          <>
+                            <Send className="mr-2 h-4 w-4" />
+                            Send Message
+                          </>
+                        )}
+                      </Button>
+                    </Magnetic>
+                  </div>
+
                   <p className="text-xs text-muted-foreground">
-                    Opens your email app with the message pre-filled. Nothing is sent until you
-                    press Send there.
+                    Delivered directly to my inbox — no external mail app required.
                   </p>
 
-                  {mailtoBlocked && (
+                  {sentSuccess && (
                     <div
-                      role="alert"
-                      className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+                      role="status"
+                      className="flex items-start gap-2.5 rounded-xl border border-success/40 bg-success/10 p-3.5 text-xs leading-relaxed text-foreground"
                     >
-                      <p className="font-medium text-foreground">
-                        Your email app could not be opened automatically.
-                      </p>
-                      <p className="mt-1 text-muted-foreground break-words">
-                        Copy {CONTACT_EMAIL} and paste your message into a new email. Your text
-                        above is preserved.
-                      </p>
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                      <div>
+                        <p className="font-semibold text-foreground">Message delivered</p>
+                        <p className="mt-0.5 text-muted-foreground">
+                          Your message reached {CONTACT_EMAIL}. Expect a reply within 24 hours.
+                        </p>
+                      </div>
                     </div>
                   )}
 
-                  <Magnetic strength={0.15}>
-                    <Button
-                      type="submit"
-                      className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/25 hover:-translate-y-0.5 transition-interaction duration-200"
-                      disabled={isSubmitting}
+                  {deliveryFallback && (
+                    <div
+                      role="status"
+                      className="space-y-2.5 rounded-xl border border-border/60 bg-secondary/40 p-3.5 text-xs leading-relaxed"
                     >
-                      {isSubmitting ? (
-                        <span className="flex items-center">
-                          <svg className="animate-spin -ml-1 mr-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                          Opening…
-                        </span>
-                      ) : (
-                        <>
-                          <Send className="mr-2 h-4 w-4" />
-                          Open Email App
-                        </>
-                      )}
-                    </Button>
-                  </Magnetic>
+                      <p className="font-semibold text-foreground">
+                        Direct delivery is temporarily unavailable.
+                      </p>
+                      <p className="text-muted-foreground break-words">
+                        Your message above is preserved. Send it with your default email app or copy{" "}
+                        {CONTACT_EMAIL} manually.
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={openMailtoFallback}
+                        className="w-full text-xs"
+                      >
+                        <ExternalLink className="mr-2 h-3.5 w-3.5" />
+                        Open in Email App
+                      </Button>
+                    </div>
+                  )}
 
                   <Button
                     type="button"
@@ -339,13 +367,13 @@ const Contact = () => {
                   >
                     {copied ? (
                       <>
-                        <Check className="mr-2 h-4 w-4" />
-                        Copied
+                        <Check className="mr-2 h-4 w-4 text-success" />
+                        Email Copied
                       </>
                     ) : (
                       <>
                         <Copy className="mr-2 h-4 w-4" />
-                        Copy email address
+                        Copy Email Address
                       </>
                     )}
                   </Button>

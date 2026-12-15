@@ -191,10 +191,10 @@ const Navbar = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={reducedMotion ? {} : { opacity: 0, y: -8 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute inset-x-0 top-full z-[110] border-b border-border/70 bg-background p-8 shadow-2xl md:hidden"
+              className="absolute inset-x-0 top-full z-[110] max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-border/70 bg-background/95 px-6 py-5 shadow-2xl backdrop-blur-md md:hidden"
               id="mobile-nav-menu"
             >
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-2">
                 {links.map((link) => {
                   const isActive = activeId === link.href.slice(1);
                   return (
@@ -202,8 +202,10 @@ const Navbar = () => {
                       key={link.name}
                       href={link.href}
                       className={cn(
-                        "border-b border-border/40 py-2 text-center text-xl font-bold transition-colors last:border-none",
-                        isActive ? "text-accent-strong" : "text-foreground hover:text-accent-strong",
+                        "rounded-lg py-2.5 text-center text-base font-semibold transition-colors",
+                        isActive
+                          ? "bg-primary/10 text-accent-strong"
+                          : "text-foreground hover:bg-secondary/50 hover:text-accent-strong",
                       )}
                       onClick={() => setIsOpen(false)}
                     >
@@ -212,20 +214,23 @@ const Navbar = () => {
                   );
                 })}
 
-                <a
-                  href="#contact"
-                  className="mt-1 flex h-12 items-center justify-center rounded-lg bg-foreground text-base font-medium text-background"
-                  onClick={() => setIsOpen(false)}
+                <div
+                  className="mt-3 grid grid-cols-2 gap-3 border-t border-border/50 pt-4"
+                  role="group"
+                  aria-label="CV and contact actions"
                 >
-                  Contact
-                </a>
-
-                <div className="grid grid-cols-1 gap-3" role="group" aria-label="CV actions">
                   <CVReadMenu
-                    className="h-12 w-full text-base"
+                    className="h-11 w-full justify-center text-sm"
                     onAction={() => setIsOpen(false)}
-                    chips
+                    align="start"
                   />
+                  <a
+                    href="#contact"
+                    className="flex h-11 items-center justify-center rounded-lg bg-foreground text-sm font-medium text-background transition-opacity hover:opacity-85"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    Contact
+                  </a>
                 </div>
               </div>
             </motion.div>

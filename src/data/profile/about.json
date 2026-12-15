@@ -6,51 +6,57 @@
   "bio": [
     [
       {
-        "text": "As a passionate software engineer, I thrive on the intricate dance between logic and creativity. Currently immersed in the dynamic world of mobile and web development, my expertise centers around "
+        "text": "I'm a software engineer focused on "
       },
       { "text": "Flutter", "strong": true },
-      { "text": ", where I seamlessly blend technology with innovation." }
+      { "text": " mobile development and " },
+      { "text": "React", "strong": true },
+      {
+        "text": " web applications. I specialize in turning product requirements into maintainable apps with predictable state management, clean API layers, and responsive UI."
+      }
     ],
     [
       {
-        "text": "With a fervor for crafting elegant solutions, I navigate the ever-evolving landscape of software development. My journey involves translating concepts into code, creating seamless user experiences, and constantly pushing the boundaries of what's possible."
+        "text": "Alongside client and full-time engineering work, I build and ship my own mobile products under "
+      },
+      { "text": "Quvlox Studio", "strong": true },
+      {
+        "text": " on Google Play—handling everything from architecture and cloud sync to release pipelines and monetization."
       }
     ],
     [
       { "text": "I hold a " },
       { "text": "Bachelor's Degree in Computer Science", "strong": true },
       {
-        "text": " from the Faculty of Computer and Information, Minya University, and trained as a Front-end and Cross-Platform Developer at the "
+        "text": " from Minia University and completed intensive cross-platform and front-end training at the "
       },
       { "text": "Information Technology Institute (ITI)", "strong": true },
-      {
-        "text": ". Most of my mobile work is Flutter and React Native with Clean Architecture and API integrations; on the web I use React and Redux Toolkit."
-      }
+      { "text": "." }
     ]
   ],
   "highlights": [
     {
       "icon": "smartphone",
       "title": "Mobile Dev",
-      "description": "Flutter and React Native, structured with Clean Architecture."
+      "description": "Flutter and React Native apps structured with Clean Architecture and Cubit/Bloc."
     },
     {
       "icon": "code2",
       "title": "Web Tech",
-      "description": "React, Redux Toolkit, and Tailwind CSS."
+      "description": "Responsive web interfaces with React, TypeScript, Redux Toolkit, and Tailwind CSS."
     },
     {
       "icon": "terminal",
-      "title": "Clean Code",
-      "description": "Production code that stays maintainable after launch."
+      "title": "Production Delivery",
+      "description": "End-to-end shipping from Figma specs and CI/CD pipelines to Google Play releases."
     },
     {
       "icon": "globe2",
       "title": "Integrations",
-      "description": "Firebase, Supabase, Stripe, and PayPal integrations."
+      "description": "REST APIs, Socket.IO, Firebase, Supabase, RevenueCat, Stripe, and PayPal."
     }
   ],
   "stats": [
-    { "value": "10+", "label": "Projects Completed" }
+    { "value": "10+", "label": "Projects Delivered" }
   ]
 }

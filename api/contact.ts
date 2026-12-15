@@ -18,14 +18,45 @@ type VercelResponse = {
   };
 };
 
+type ValidatedAttachment = {
+  filename: string;
+  contentType: string;
+  base64Clean: string;
+  byteLength: number;
+};
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_MAX = 100;
 const EMAIL_MAX = 254;
 const MESSAGE_MAX = 2000;
+const MAX_ATTACHMENTS = 3;
+const MAX_TOTAL_ATTACHMENT_BYTES = 3 * 1024 * 1024; // 3 MB total cap
 const RATE_LIMIT_MAX = 3;
 const RATE_LIMIT_WINDOW_SEC = 60 * 60;
 
+const ALLOWED_EXTENSIONS: Record<string, string> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  txt: "text/plain",
+  csv: "text/csv",
+  zip: "application/zip",
+};
+
 const sanitizeHeader = (value: string) => value.replace(/[\r\n]+/g, " ").trim();
+
+const sanitizeFilename = (raw: string): string => {
+  const base = raw.split(/[\\/]/).pop() ?? "attachment";
+  const cleaned = base
+    .replace(/[\r\n\0"<>|:*?]+/g, "_")
+    .replace(/\s+/g, " ")
+    .trim();
+  return (cleaned || "attachment").slice(0, 120);
+};
 
 const escapeHtml = (value: string) =>
   value
@@ -35,12 +66,21 @@ const escapeHtml = (value: string) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const encodeSubjectUtf8 = (subject: string) =>
-  `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`;
+const encodeHeaderUtf8 = (value: string) =>
+  `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
 
-const wrapBase64 = (text: string) => {
+const wrapBase64Text = (text: string) => {
   const b64 = Buffer.from(text, "utf8").toString("base64");
   return b64.match(/.{1,76}/g)?.join("\r\n") ?? "";
+};
+
+const wrapRawBase64 = (cleanBase64: string) =>
+  cleanBase64.match(/.{1,76}/g)?.join("\r\n") ?? "";
+
+const formatBytes = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
 const formatCairoTimestamp = (date: Date): string => {
@@ -71,16 +111,82 @@ const formatCairoTimestamp = (date: Date): string => {
   }
 };
 
+const parseAndValidateAttachments = (
+  raw: unknown
+): { ok: true; items: ValidatedAttachment[] } | { ok: false; error: string } => {
+  if (raw === undefined || raw === null) {
+    return { ok: true, items: [] };
+  }
+  if (!Array.isArray(raw)) {
+    return { ok: false, error: "Invalid attachments format." };
+  }
+  if (raw.length > MAX_ATTACHMENTS) {
+    return { ok: false, error: `You can attach up to ${MAX_ATTACHMENTS} files per message.` };
+  }
+
+  const items: ValidatedAttachment[] = [];
+  let totalBytes = 0;
+
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") {
+      return { ok: false, error: "Invalid attachment entry." };
+    }
+    const obj = entry as Record<string, unknown>;
+    const rawName = typeof obj.filename === "string" ? obj.filename : "";
+    const rawData = typeof obj.contentBase64 === "string" ? obj.contentBase64 : "";
+
+    const filename = sanitizeFilename(rawName);
+    const ext = filename.includes(".") ? filename.split(".").pop()?.toLowerCase() ?? "" : "";
+    const resolvedMime = ALLOWED_EXTENSIONS[ext];
+    if (!resolvedMime) {
+      return {
+        ok: false,
+        error: `File "${filename}" is not supported. Allowed: PDF, DOC, DOCX, PNG, JPG, WEBP, TXT, CSV, ZIP.`,
+      };
+    }
+
+    // Strip optional data URL prefix if sent, then whitespace
+    const stripped = rawData.replace(/^data:[^;]+;base64,/i, "").replace(/\s+/g, "");
+    if (!stripped || !/^[A-Za-z0-9+/]+=*$/.test(stripped)) {
+      return { ok: false, error: `Attachment "${filename}" is empty or corrupted.` };
+    }
+
+    const byteLength = Buffer.byteLength(stripped, "base64");
+    if (byteLength <= 0) {
+      return { ok: false, error: `Attachment "${filename}" is empty.` };
+    }
+
+    totalBytes += byteLength;
+    if (totalBytes > MAX_TOTAL_ATTACHMENT_BYTES) {
+      return {
+        ok: false,
+        error: "Total attachments size exceeds the 3 MB limit.",
+      };
+    }
+
+    items.push({
+      filename,
+      contentType: resolvedMime,
+      base64Clean: stripped,
+      byteLength,
+    });
+  }
+
+  return { ok: true, items };
+};
+
 const buildEmailHtml = ({
   senderName,
   senderEmail,
   sentAtFormatted,
   message,
+  attachments,
 }: {
   senderName: string;
   senderEmail: string;
   sentAtFormatted: string;
   message: string;
+  attachments: ValidatedAttachment[];
 }) => {
   const safeNameHtml = escapeHtml(senderName);
   const safeEmailHtml = escapeHtml(senderEmail);
@@ -89,6 +195,23 @@ const buildEmailHtml = ({
   const replyHref = `mailto:${encodeURIComponent(senderEmail)}?subject=${encodeURIComponent(
     `Re: Portfolio Inquiry — ${senderName}`
   )}`;
+
+  const attachmentsRow =
+    attachments.length > 0
+      ? `<tr>
+                  <td style="padding:12px 16px;border-top:1px solid #ececef;width:96px;font-size:12px;font-weight:600;color:#6b6b70;text-transform:uppercase;letter-spacing:0.04em;vertical-align:top;">
+                    Files (${attachments.length})
+                  </td>
+                  <td style="padding:12px 16px;border-top:1px solid #ececef;font-size:13px;color:#111111;">
+                    ${attachments
+                      .map(
+                        (att) =>
+                          `<div style="margin-bottom:4px;">📎 <strong>${escapeHtml(att.filename)}</strong> <span style="color:#6b6b70;">(${formatBytes(att.byteLength)})</span></div>`
+                      )
+                      .join("")}
+                  </td>
+                </tr>`
+      : "";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -145,6 +268,7 @@ const buildEmailHtml = ({
                     ${safeTimeHtml}
                   </td>
                 </tr>
+                ${attachmentsRow}
               </table>
             </td>
           </tr>
@@ -191,6 +315,7 @@ async function sendViaGmailSmtp({
   senderName,
   senderEmail,
   message,
+  attachments,
 }: {
   user: string;
   pass: string;
@@ -198,13 +323,14 @@ async function sendViaGmailSmtp({
   senderName: string;
   senderEmail: string;
   message: string;
+  attachments: ValidatedAttachment[];
 }): Promise<void> {
   return new Promise((resolve, reject) => {
     const socket = tls.connect({
       host: "smtp.gmail.com",
       port: 465,
       servername: "smtp.gmail.com",
-      timeout: 12000,
+      timeout: 18000,
     });
 
     let buffer = "";
@@ -276,16 +402,27 @@ async function sendViaGmailSmtp({
         const safeName = sanitizeHeader(senderName);
         const safeEmail = sanitizeHeader(senderEmail);
         const sentAtFormatted = formatCairoTimestamp(now);
-        const subject = encodeSubjectUtf8(`Portfolio Message from ${safeName}`);
+        const subject = encodeHeaderUtf8(
+          attachments.length > 0
+            ? `Portfolio Message from ${safeName} (${attachments.length} attachment${attachments.length > 1 ? "s" : ""})`
+            : `Portfolio Message from ${safeName}`
+        );
         const dateHeader = now.toUTCString();
-        const boundary = `----=_Part_${randomBytes(12).toString("hex")}`;
+        const altBoundary = `----=_Alt_${randomBytes(12).toString("hex")}`;
+
+        const attachmentSummaryText =
+          attachments.length > 0
+            ? `\r\nAttachments (${attachments.length}): ${attachments
+                .map((a) => `${a.filename} (${formatBytes(a.byteLength)})`)
+                .join(", ")}`
+            : "";
 
         const bodyText = [
           `New message from your portfolio contact form:`,
           ``,
           `From: ${safeName}`,
           `Email: ${safeEmail}`,
-          `Sent at: ${sentAtFormatted}`,
+          `Sent at: ${sentAtFormatted}${attachmentSummaryText}`,
           ``,
           `Message:`,
           `----------------------------------------`,
@@ -297,32 +434,69 @@ async function sendViaGmailSmtp({
           senderEmail: safeEmail,
           sentAtFormatted,
           message,
+          attachments,
         });
 
-        const rawMime = [
+        const alternativePartLines = [
+          `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+          ``,
+          `--${altBoundary}`,
+          `Content-Type: text/plain; charset=UTF-8`,
+          `Content-Transfer-Encoding: base64`,
+          ``,
+          wrapBase64Text(bodyText),
+          ``,
+          `--${altBoundary}`,
+          `Content-Type: text/html; charset=UTF-8`,
+          `Content-Transfer-Encoding: base64`,
+          ``,
+          wrapBase64Text(bodyHtml),
+          ``,
+          `--${altBoundary}--`,
+        ];
+
+        const headers = [
           `From: "Portfolio Contact" <${user}>`,
           `To: <${to}>`,
           `Reply-To: "${safeName.replace(/"/g, "'")}" <${safeEmail}>`,
           `Subject: ${subject}`,
           `Date: ${dateHeader}`,
           `MIME-Version: 1.0`,
-          `Content-Type: multipart/alternative; boundary="${boundary}"`,
-          ``,
-          `--${boundary}`,
-          `Content-Type: text/plain; charset=UTF-8`,
-          `Content-Transfer-Encoding: base64`,
-          ``,
-          wrapBase64(bodyText),
-          ``,
-          `--${boundary}`,
-          `Content-Type: text/html; charset=UTF-8`,
-          `Content-Transfer-Encoding: base64`,
-          ``,
-          wrapBase64(bodyHtml),
-          ``,
-          `--${boundary}--`,
-          `.`,
-        ].join("\r\n");
+        ];
+
+        let rawMime: string;
+
+        if (attachments.length === 0) {
+          rawMime = [...headers, ...alternativePartLines, `.`].join("\r\n");
+        } else {
+          const mixedBoundary = `----=_Mixed_${randomBytes(12).toString("hex")}`;
+          const attachmentParts: string[] = [];
+
+          for (const att of attachments) {
+            const encodedName = encodeHeaderUtf8(att.filename);
+            attachmentParts.push(
+              `--${mixedBoundary}`,
+              `Content-Type: ${att.contentType}; name="${encodedName}"`,
+              `Content-Disposition: attachment; filename="${encodedName}"`,
+              `Content-Transfer-Encoding: base64`,
+              ``,
+              wrapRawBase64(att.base64Clean),
+              ``
+            );
+          }
+
+          rawMime = [
+            ...headers,
+            `Content-Type: multipart/mixed; boundary="${mixedBoundary}"`,
+            ``,
+            `--${mixedBoundary}`,
+            ...alternativePartLines,
+            ``,
+            ...attachmentParts,
+            `--${mixedBoundary}--`,
+            `.`,
+          ].join("\r\n");
+        }
 
         await sendCommand(rawMime, "250");
         socket.write("QUIT\r\n");
@@ -368,6 +542,11 @@ export default async function handler(request: VercelRequest, response: VercelRe
   }
   if (!message || message.length > MESSAGE_MAX) {
     return response.status(400).json({ error: "Please enter a message (up to 2,000 characters)." });
+  }
+
+  const validatedAttachments = parseAndValidateAttachments(parsedBody.attachments);
+  if (!validatedAttachments.ok) {
+    return response.status(400).json({ error: validatedAttachments.error });
   }
 
   const gmailUser = (process.env.GMAIL_USER ?? contactProfile.email).trim();
@@ -416,6 +595,7 @@ export default async function handler(request: VercelRequest, response: VercelRe
       senderName: name,
       senderEmail: email,
       message,
+      attachments: validatedAttachments.items,
     });
   } catch {
     return response.status(502).json({
@@ -429,6 +609,10 @@ export default async function handler(request: VercelRequest, response: VercelRe
         name: sanitizeHeader(name),
         email: sanitizeHeader(email),
         message: message.slice(0, 1000),
+        attachments: validatedAttachments.items.map((a) => ({
+          filename: a.filename,
+          bytes: a.byteLength,
+        })),
         ts: Date.now(),
       });
       await redisClient.pipeline()

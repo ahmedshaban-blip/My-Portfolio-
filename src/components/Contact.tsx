@@ -1,5 +1,19 @@
-import { useEffect, useRef, useState } from "react";
-import { Check, CheckCircle2, Copy, ExternalLink, Loader2, Mail, MapPin, Phone, Send, X } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  Mail,
+  MapPin,
+  Paperclip,
+  Phone,
+  Send,
+  X,
+} from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +27,7 @@ import { useAnimationContext } from "@/hooks/useAnimationContext";
 import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { cn } from "@/lib/utils";
 import { contact, location, locationShort } from "@/data/profile";
 
 const CONTACT_EMAIL = contact.email;
@@ -20,6 +35,37 @@ const NAME_MAX = 100;
 const EMAIL_MAX = 254;
 const MESSAGE_MAX = 2000;
 const SUCCESS_DISMISS_MS = 6000;
+const MAX_ATTACHMENTS = 3;
+const MAX_TOTAL_BYTES = 3 * 1024 * 1024; // 3 MB total cap
+
+const ACCEPTED_FILE_EXTENSIONS = ["pdf", "doc", "docx", "png", "jpg", "jpeg", "webp", "txt", "csv", "zip"];
+const ACCEPT_ATTRIBUTE = ".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.txt,.csv,.zip";
+
+type AttachedFile = {
+  id: string;
+  file: File;
+};
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+const isImageFile = (file: File): boolean =>
+  file.type.startsWith("image/") || /\.(png|jpe?g|webp)$/i.test(file.name);
+
+const readFileAsBase64 = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      const base64 = result.includes(",") ? result.split(",")[1] ?? "" : result;
+      resolve(base64);
+    };
+    reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
 
 const contactSchema = z.object({
   name: z
@@ -56,8 +102,14 @@ const Contact = () => {
   const [copied, setCopied] = useState(false);
   const [deliveryFallback, setDeliveryFallback] = useState(false);
   const [sentSuccess, setSentSuccess] = useState(false);
+  const [attachments, setAttachments] = useState<AttachedFile[]>([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const { reducedMotion } = useAnimationContext();
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const totalAttachmentBytes = attachments.reduce((sum, item) => sum + item.file.size, 0);
 
   useEffect(() => {
     return () => {
@@ -84,6 +136,74 @@ const Contact = () => {
     mode: "onTouched",
   });
 
+  const addFiles = (incomingList: FileList | File[]) => {
+    setAttachmentError(null);
+    const incoming = Array.from(incomingList);
+    if (incoming.length === 0) return;
+
+    const next = [...attachments];
+    let runningBytes = next.reduce((sum, item) => sum + item.file.size, 0);
+
+    for (const file of incoming) {
+      if (next.length >= MAX_ATTACHMENTS) {
+        setAttachmentError(`Maximum ${MAX_ATTACHMENTS} files allowed per message.`);
+        break;
+      }
+
+      const ext = file.name.includes(".") ? file.name.split(".").pop()?.toLowerCase() ?? "" : "";
+      if (!ACCEPTED_FILE_EXTENSIONS.includes(ext)) {
+        setAttachmentError(
+          `"${file.name}" is not supported. Allowed: PDF, DOC, DOCX, PNG, JPG, WEBP, TXT, CSV, ZIP.`
+        );
+        continue;
+      }
+
+      if (file.size === 0) {
+        setAttachmentError(`"${file.name}" is empty.`);
+        continue;
+      }
+
+      if (runningBytes + file.size > MAX_TOTAL_BYTES) {
+        setAttachmentError("Total attachments size cannot exceed 3 MB.");
+        continue;
+      }
+
+      const duplicate = next.some(
+        (existing) => existing.file.name === file.name && existing.file.size === file.size
+      );
+      if (duplicate) continue;
+
+      next.push({
+        id: `${file.name}-${file.size}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        file,
+      });
+      runningBytes += file.size;
+    }
+
+    setAttachments(next);
+  };
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      addFiles(e.target.files);
+      e.target.value = "";
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (isSubmitting) return;
+    if (e.dataTransfer.files) {
+      addFiles(e.dataTransfer.files);
+    }
+  };
+
+  const removeAttachment = (id: string) => {
+    setAttachmentError(null);
+    setAttachments((prev) => prev.filter((item) => item.id !== id));
+  };
+
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(CONTACT_EMAIL);
@@ -108,12 +228,24 @@ const Contact = () => {
   const onSubmit = async (data: ContactForm) => {
     setDeliveryFallback(false);
     setSentSuccess(false);
+    setAttachmentError(null);
 
     try {
+      const encodedAttachments = await Promise.all(
+        attachments.map(async ({ file }) => ({
+          filename: file.name,
+          contentType: file.type || "application/octet-stream",
+          contentBase64: await readFileAsBase64(file),
+        }))
+      );
+
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          attachments: encodedAttachments,
+        }),
       });
 
       const payload = (await res.json().catch(() => ({}))) as {
@@ -126,6 +258,12 @@ const Contact = () => {
           toast.error(payload.error ?? "Too many messages sent. Please try again later.");
           return;
         }
+        if (res.status === 400 || res.status === 413) {
+          const msg = payload.error ?? "Attachment size or format is invalid (3 MB total limit).";
+          setAttachmentError(msg);
+          toast.error(msg);
+          return;
+        }
         setDeliveryFallback(true);
         toast.error(payload.error ?? "Could not send message directly.", {
           description: "Your message is preserved — you can send it via your email app or copy the address below.",
@@ -134,6 +272,7 @@ const Contact = () => {
       }
 
       setSentSuccess(true);
+      setAttachments([]);
       reset();
       toast.success("Message sent!", {
         description: "Thanks for reaching out — Ahmed will get back to you within 24 hours.",
@@ -303,6 +442,124 @@ const Contact = () => {
                     )}
                   </div>
 
+                  {/* Optional Attachments (up to 3 files, 3 MB total) */}
+                  <div>
+                    <div className="mb-2 flex items-center justify-between">
+                      <label htmlFor="contact-attachments" className="text-sm font-medium text-foreground">
+                        Attachments <span className="font-normal text-muted-foreground">(optional)</span>
+                      </label>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {formatFileSize(totalAttachmentBytes)} / 3 MB
+                      </span>
+                    </div>
+
+                    <input
+                      ref={fileInputRef}
+                      id="contact-attachments"
+                      type="file"
+                      multiple
+                      accept={ACCEPT_ATTRIBUTE}
+                      disabled={isSubmitting || attachments.length >= MAX_ATTACHMENTS}
+                      onChange={handleFileInputChange}
+                      className="sr-only"
+                    />
+
+                    <div
+                      role="button"
+                      tabIndex={isSubmitting || attachments.length >= MAX_ATTACHMENTS ? -1 : 0}
+                      aria-disabled={isSubmitting || attachments.length >= MAX_ATTACHMENTS}
+                      onClick={() => {
+                        if (!isSubmitting && attachments.length < MAX_ATTACHMENTS) {
+                          fileInputRef.current?.click();
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if ((e.key === "Enter" || e.key === " ") && !isSubmitting && attachments.length < MAX_ATTACHMENTS) {
+                          e.preventDefault();
+                          fileInputRef.current?.click();
+                        }
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (!isSubmitting && attachments.length < MAX_ATTACHMENTS) {
+                          setIsDragging(true);
+                        }
+                      }}
+                      onDragLeave={() => setIsDragging(false)}
+                      onDrop={handleDrop}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed px-3.5 py-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                        isDragging
+                          ? "border-primary bg-primary/10 text-foreground"
+                          : "border-border/70 bg-background/70 text-muted-foreground hover:border-primary/60 hover:text-foreground",
+                        (isSubmitting || attachments.length >= MAX_ATTACHMENTS) &&
+                          "cursor-not-allowed opacity-60"
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-accent-strong">
+                          <Paperclip className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-foreground">
+                            {attachments.length >= MAX_ATTACHMENTS
+                              ? "Maximum 3 files attached"
+                              : "Attach files or screenshots"}
+                          </p>
+                          <p className="truncate text-[11px] text-muted-foreground">
+                            PDF, DOCX, PNG, JPG, WEBP, ZIP · up to 3 MB total
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-border/70 px-2.5 py-1 text-[11px] font-medium text-foreground">
+                        Browse
+                      </span>
+                    </div>
+
+                    {attachmentError && (
+                      <p role="alert" className="mt-1.5 text-xs text-destructive">
+                        {attachmentError}
+                      </p>
+                    )}
+
+                    {attachments.length > 0 && (
+                      <ul className="mt-2.5 space-y-1.5" aria-label="Selected attachments">
+                        {attachments.map(({ id, file }) => {
+                          const isImg = isImageFile(file);
+                          return (
+                            <li
+                              key={id}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-secondary/35 px-3 py-2 text-xs"
+                            >
+                              <div className="flex min-w-0 items-center gap-2">
+                                {isImg ? (
+                                  <ImageIcon className="h-3.5 w-3.5 shrink-0 text-accent-strong" aria-hidden="true" />
+                                ) : (
+                                  <FileText className="h-3.5 w-3.5 shrink-0 text-accent-strong" aria-hidden="true" />
+                                )}
+                                <span className="truncate font-medium text-foreground" title={file.name}>
+                                  {file.name}
+                                </span>
+                                <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                                  ({formatFileSize(file.size)})
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removeAttachment(id)}
+                                disabled={isSubmitting}
+                                aria-label={`Remove ${file.name}`}
+                                className="rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                              >
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+
                   <div className="pt-2">
                     <Magnetic strength={0.2} className="w-full">
                       <Button
@@ -368,7 +625,7 @@ const Contact = () => {
                       </p>
                       <p className="text-muted-foreground break-words">
                         Your message above is preserved. Send it with your default email app or copy{" "}
-                        {CONTACT_EMAIL} manually.
+                        {CONTACT_EMAIL} manually{attachments.length > 0 ? " (remember to re-attach your files)" : ""}.
                       </p>
                       <Button
                         type="button"

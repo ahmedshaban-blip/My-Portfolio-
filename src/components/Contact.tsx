@@ -723,10 +723,6 @@ const Contact = () => {
                     </Magnetic>
                   </div>
 
-                  <p className="text-xs text-muted-foreground">
-                    Delivered directly to my inbox — no external mail app required.
-                  </p>
-
                   <AnimatePresence>
                     {sentSuccess && (
                       <motion.div

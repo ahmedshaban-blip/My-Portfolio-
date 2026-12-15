@@ -48,8 +48,8 @@ const formatCairoTimestamp = (date: Date): string => {
     const parts = new Intl.DateTimeFormat("en-US", {
       timeZone: "Africa/Cairo",
       year: "numeric",
-      month: "short",
-      day: "numeric",
+      month: "2-digit",
+      day: "2-digit",
       hour: "numeric",
       minute: "2-digit",
       hour12: true,
@@ -65,7 +65,7 @@ const formatCairoTimestamp = (date: Date): string => {
     const minute = get("minute");
     const dayPeriod = get("dayPeriod").toUpperCase();
 
-    return `${month} ${day}, ${year} · ${hour}:${minute} ${dayPeriod} (Cairo)`;
+    return `${day}-${month}-${year} · ${hour}:${minute} ${dayPeriod} (Cairo)`;
   } catch {
     return date.toUTCString();
   }

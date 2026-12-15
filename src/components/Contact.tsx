@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, CheckCircle2, Copy, ExternalLink, Loader2, Mail, MapPin, Phone, Send } from "lucide-react";
+import { Check, CheckCircle2, Copy, ExternalLink, Loader2, Mail, MapPin, Phone, Send, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,6 +9,7 @@ import { RevealOnScroll } from "@/components/animations/RevealOnScroll";
 import { SectionReveal, SectionItem } from "@/components/animations/SectionReveal";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Magnetic } from "@/components/animations/Magnetic";
+import { useAnimationContext } from "@/hooks/useAnimationContext";
 import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,6 +19,7 @@ const CONTACT_EMAIL = contact.email;
 const NAME_MAX = 100;
 const EMAIL_MAX = 254;
 const MESSAGE_MAX = 2000;
+const SUCCESS_DISMISS_MS = 6000;
 
 const contactSchema = z.object({
   name: z
@@ -53,6 +56,7 @@ const Contact = () => {
   const [copied, setCopied] = useState(false);
   const [deliveryFallback, setDeliveryFallback] = useState(false);
   const [sentSuccess, setSentSuccess] = useState(false);
+  const { reducedMotion } = useAnimationContext();
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -60,6 +64,12 @@ const Contact = () => {
       if (copyTimer.current) clearTimeout(copyTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!sentSuccess) return;
+    const timer = setTimeout(() => setSentSuccess(false), SUCCESS_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [sentSuccess]);
 
   const {
     register,
@@ -319,20 +329,34 @@ const Contact = () => {
                     Delivered directly to my inbox — no external mail app required.
                   </p>
 
-                  {sentSuccess && (
-                    <div
-                      role="status"
-                      className="flex items-start gap-2.5 rounded-xl border border-success/40 bg-success/10 p-3.5 text-xs leading-relaxed text-foreground"
-                    >
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                      <div>
-                        <p className="font-semibold text-foreground">Message delivered</p>
-                        <p className="mt-0.5 text-muted-foreground">
-                          Your message reached {CONTACT_EMAIL}. Expect a reply within 24 hours.
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                  <AnimatePresence>
+                    {sentSuccess && (
+                      <motion.div
+                        role="status"
+                        initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                        transition={{ duration: 0.2 }}
+                        className="flex items-start gap-2.5 rounded-xl border border-success/40 bg-success/10 p-3.5 text-xs leading-relaxed text-foreground"
+                      >
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-foreground">Message delivered</p>
+                          <p className="mt-0.5 text-muted-foreground">
+                            Your message reached {CONTACT_EMAIL}. Expect a reply within 24 hours.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSentSuccess(false)}
+                          aria-label="Dismiss confirmation message"
+                          className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-success/15 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
                   {deliveryFallback && (
                     <div

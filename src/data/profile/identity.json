@@ -15,12 +15,10 @@
   "hero": {
     "greeting": "Ahmed Shaban!",
     "tagline": [
-      { "text": "I do Code & " },
-      { "text": "Chill", "accent": true },
-      { "text": " " },
-      { "text": "🍿", "ariaHidden": true }
+      { "text": "Flutter & Front-End " },
+      { "text": "Engineer", "accent": true }
     ],
-    "intro": "Passionate Software Engineer with a focus on Flutter and front-end development, dedicated to crafting elegant and user-friendly applications.",
+    "intro": "I build cross-platform mobile apps with Flutter and modern web interfaces with React, taking products from clean architecture and API integration through to Google Play release.",
     "availabilityBadge": "Available for new opportunities",
     "photo": {
       "base": "/images/personal-image",

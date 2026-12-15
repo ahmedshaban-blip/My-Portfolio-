@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { createRequire } from "module";
 
 /**
  * SINGLE SOURCE OF TRUTH.
@@ -9,10 +10,11 @@ import { createHash } from "crypto";
  * follow. (`fallbackUrls` is front-end only — this route never serves local
  * files, it proxies Cloudinary.)
  *
- * Imported as JSON on purpose: the front-end facade in `@/config/cv` reads
- * `import.meta.env`, which does not exist in a Node function.
+ * Loaded via `createRequire` so Node ESM on Vercel does not throw
+ * `ERR_IMPORT_ATTRIBUTE_MISSING` when loading JSON without `with { type: "json" }`.
  */
-import cvProfile from "../src/data/profile/cv.json";
+const require = createRequire(import.meta.url);
+const cvProfile = require("../src/data/profile/cv.json") as typeof import("../src/data/profile/cv.json");
 
 const CV_FILES = {
   flutter: {

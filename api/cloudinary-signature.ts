@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { createRequire } from "module";
 
 /**
  * SINGLE SOURCE OF TRUTH — the same `cv.json` the download route and the front
@@ -8,7 +9,8 @@ import { createHash } from "crypto";
  * drifted from `api/download-cv.ts` the dashboard would overwrite one asset
  * while the site served another.
  */
-import cvProfile from "../src/data/profile/cv.json";
+const require = createRequire(import.meta.url);
+const cvProfile = require("../src/data/profile/cv.json") as typeof import("../src/data/profile/cv.json");
 
 const CV_PUBLIC_IDS = {
   flutter: cvProfile.tracks.flutter.cloudinaryPublicId,

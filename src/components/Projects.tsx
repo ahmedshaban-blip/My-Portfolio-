@@ -26,7 +26,7 @@ import {
 import { HoverCard } from "@/components/animations/HoverCard";
 import { SectionHeading } from "@/components/SectionHeading";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
-import { staggerContainer, staggerItem, plateTransition, indexRuleTransition, sheetTransition, stepTransition } from "@/lib/animation-variants";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
 import { flutterProjects, frontendProjects, type Project, type DemoKind } from "@/data/projects";
 import { cn } from "@/lib/utils";
 
@@ -196,6 +196,7 @@ const ProjectCard = memo(function ProjectCard({
   onSelect: (p: Project) => void;
   onFullscreen: (p: Project) => void;
 }) {
+  const { plateTransition } = useMotionVariants();
   const open = () => onSelect(project);
 
   /**
@@ -298,7 +299,7 @@ const ProjectCard = memo(function ProjectCard({
               ) : (
                 <motion.div
                   layoutId={plateId(project.slug)}
-                  transition={reducedMotion ? { duration: 0 } : plateTransition}
+                  transition={plateTransition}
                   className={plateImageClass}
                 >
                   <ProjectImage
@@ -481,6 +482,7 @@ function InlineViewer({
   onExpand: () => void;
   reducedMotion: boolean;
 }) {
+  const { plateTransition, stepTransition } = useMotionVariants();
   const images = useMemo(
     () => (project.screenshots.length > 0 ? project.screenshots : [project.coverImage]),
     [project.screenshots, project.coverImage],
@@ -561,7 +563,7 @@ function InlineViewer({
           )}
           <motion.div
             layoutId={plateId(project.slug)}
-            transition={reducedMotion ? { duration: 0 } : plateTransition}
+            transition={plateTransition}
             className="relative min-w-0"
           >
             <button
@@ -581,7 +583,7 @@ function InlineViewer({
                 draggable={false}
                 initial={reducedMotion ? false : { opacity: 0, x: direction.current * 12 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={reducedMotion ? { duration: 0 } : stepTransition}
+                transition={stepTransition}
                 className={
                   src.endsWith(".svg")
                     ? "mx-auto h-40 w-40 object-contain p-6 drop-shadow-lg"
@@ -651,6 +653,7 @@ function Lightbox({
   onClose: () => void;
   reducedMotion: boolean;
 }) {
+  const { sheetTransition, stepTransition } = useMotionVariants();
   const images = useMemo(
     () => (project.screenshots.length > 0 ? project.screenshots : [project.coverImage]),
     [project.screenshots, project.coverImage],
@@ -912,7 +915,7 @@ function Lightbox({
       initial={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={reducedMotion ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
+      transition={stepTransition}
       onClick={onClose}
     >
       {/* Top bar */}
@@ -981,7 +984,7 @@ function Lightbox({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={reducedMotion ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }}
+          transition={stepTransition}
           style={{ x: tx, y: ty, scale: sc, touchAction: "none", cursor: zoomed ? "zoom-out" : "zoom-in" }}
           title="Tap to zoom · scroll or pinch to zoom · drag to pan"
           onLoad={measure}
@@ -1221,6 +1224,7 @@ const DialogFeatures = memo(function DialogFeatures({ project }: { project: Proj
 
 const Projects = () => {
   const { reducedMotion } = useAnimationContext();
+  const { indexRuleTransition, staggerContainer, staggerItem, sheetTransition } = useMotionVariants();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState<TabValue>(() => {
     const tabParam = searchParams.get("tab");
@@ -1375,7 +1379,7 @@ const Projects = () => {
                     <motion.span
                       layoutId="projects-index-rule"
                       className="absolute inset-0 rounded-full bg-primary"
-                      transition={reducedMotion ? { duration: 0 } : indexRuleTransition}
+                      transition={indexRuleTransition}
                       aria-hidden="true"
                     />
                   )}
@@ -1392,7 +1396,7 @@ const Projects = () => {
                     <motion.span
                       layoutId="projects-index-rule"
                       className="absolute inset-0 rounded-full bg-primary"
-                      transition={reducedMotion ? { duration: 0 } : indexRuleTransition}
+                      transition={indexRuleTransition}
                       aria-hidden="true"
                     />
                   )}
@@ -1481,7 +1485,7 @@ const Projects = () => {
                     initial={reducedMotion ? false : { opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={reducedMotion ? undefined : { opacity: 0 }}
-                    transition={reducedMotion ? { duration: 0 } : sheetTransition}
+                    transition={sheetTransition}
                     className="flex min-h-0 min-w-0 flex-1 flex-col"
                   >
                     <DialogHeader className="shrink-0 px-6 pt-6 text-left md:px-8 md:pt-7">

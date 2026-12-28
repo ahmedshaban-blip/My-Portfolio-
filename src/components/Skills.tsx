@@ -14,7 +14,8 @@ import { SectionReveal, SectionItem } from "@/components/animations/SectionRevea
 import { HoverCard } from "@/components/animations/HoverCard";
 import { SectionHeading } from "@/components/SectionHeading";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
-import { easeProfessional, listEntryDelay } from "@/lib/animation-variants";
+import { easeArrival, listEntryDelay } from "@/lib/animation-variants";
+import { useMotionTokens } from "@/hooks/useMotionTokens";
 import { cn } from "@/lib/utils";
 import { skills } from "@/data/profile";
 
@@ -36,6 +37,7 @@ const ICONS: Record<string, LucideIcon> = {
 const Skills = () => {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const { reducedMotion } = useAnimationContext();
+  const motionTokens = useMotionTokens();
 
   const toggle = (title: string) =>
     setExpanded((prev) => ({ ...prev, [title]: !prev[title] }));
@@ -47,7 +49,7 @@ const Skills = () => {
   // the accent step on hover. `text-accent-strong` is the token solved for
   // text that sits on an accent-tinted fill.
   const chip =
-    "px-3 py-1.5 text-xs font-medium rounded-full border border-border/45 bg-secondary/40 text-muted-foreground hover:bg-primary/15 hover:text-accent-strong hover:border-primary/40 transition-colors duration-200 cursor-default";
+    "uv-lift px-3 py-1.5 text-xs font-medium rounded-full border border-border/45 bg-secondary/40 text-muted-foreground hover:bg-primary/15 hover:text-accent-strong hover:border-primary/40 cursor-default";
 
   return (
     <section id="skills" className="section-padding relative">
@@ -110,11 +112,11 @@ const Skills = () => {
                             key={skill}
                             initial={reducedMotion ? false : { opacity: 0, y: 4 }}
                             animate={{ opacity: 1, y: 0 }}
-                            exit={reducedMotion ? undefined : { opacity: 0, transition: { duration: 0.08 } }}
+                            exit={reducedMotion ? undefined : { opacity: 0, transition: { duration: motionTokens.hover } }}
                             transition={
                               reducedMotion
                                 ? { duration: 0 }
-                                : { duration: 0.2, ease: easeProfessional, delay: listEntryDelay(i) }
+                                : { duration: motionTokens.move, ease: easeArrival, delay: listEntryDelay(i) }
                             }
                             className="inline-flex"
                           >

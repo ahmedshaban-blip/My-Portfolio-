@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { RevealOnScroll } from "@/components/animations/RevealOnScroll";
+import { useMotionTokens } from "@/hooks/useMotionTokens";
 import { cn } from "@/lib/utils";
 
 /**
@@ -23,13 +24,17 @@ export function SectionHeading({
   description?: ReactNode;
   className?: string;
 }) {
+  const t = useMotionTokens();
   return (
     <RevealOnScroll direction="down">
       <div className={cn("flex flex-col items-center text-center", className)}>
         <h2 className="text-balance text-[clamp(2.25rem,6vw,2.85rem)] leading-[1.05] text-foreground">
           {title}
         </h2>
-        <p className="uv-label mt-3">{eyebrow}</p>
+        {/* 08: the eyebrow follows the heading instead of landing with it */}
+        <RevealOnScroll direction="up" delay={t.stagger} className="mt-3">
+          <p className="uv-label">{eyebrow}</p>
+        </RevealOnScroll>
         {description && (
           <p className="mt-6 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground md:text-[1.0625rem]">
             {description}

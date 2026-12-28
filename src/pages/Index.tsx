@@ -1,8 +1,8 @@
 import { Suspense, lazy, memo, useEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import { ConcentricRings } from "@/components/decor/ConcentricRings";
+import { BackToTop } from "@/components/BackToTop";
 
 // OPTIMIZE: below-fold sections ship in deferred chunks so the initial bundle
 // stays Navbar + Hero (LCP). Min-height placeholders reserve space to keep CLS < 0.1.
@@ -124,41 +124,6 @@ const BelowFold = ({
   );
 };
 
-const BackToTop = () => {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        setVisible(window.scrollY > 700);
-        ticking = false;
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  if (!visible) return null;
-
-  return (
-    <button
-      type="button"
-      aria-label="Back to top"
-      onClick={() => {
-        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
-      }}
-      className="fixed bottom-6 right-6 z-[90] rounded-full border border-border/60 bg-background p-3 text-foreground shadow-xl transition-colors hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-    >
-      <ArrowUp size={18} aria-hidden="true" />
-    </button>
-  );
-};
-
 const Index = () => {
   // A shareable project link (?project=slug) is only meaningful once the
   // Projects section exists, so that section skips the deferred mount.
@@ -171,7 +136,7 @@ const Index = () => {
           arcs run edge to edge and continue as the page scrolls. Sections stay
           in flow above it; the navbar and footer paint over it. */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <ConcentricRings className="absolute inset-0 h-full w-full opacity-90" />
+        <ConcentricRings className="uv-fan absolute inset-0 h-full w-full opacity-90" />
       </div>
 
       <Navbar />

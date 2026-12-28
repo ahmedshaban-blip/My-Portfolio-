@@ -1,12 +1,8 @@
 import { motion, type Variants } from "framer-motion";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
 import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  sectionViewport,
-  directionVariant,
-  directionVariantMobile,
-  type RevealDirection,
-} from "@/lib/animation-variants";
+import { sectionViewport, type RevealDirection } from "@/lib/animation-variants";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
 
 interface RevealOnScrollProps {
   variants?: Variants;
@@ -33,6 +29,7 @@ export function RevealOnScroll({
 }: RevealOnScrollProps) {
   const { reducedMotion } = useAnimationContext();
   const isMobile = useIsMobile();
+  const { directionVariant, directionVariantMobile } = useMotionVariants();
 
   if (reducedMotion) {
     return <div className={className}>{children}</div>;

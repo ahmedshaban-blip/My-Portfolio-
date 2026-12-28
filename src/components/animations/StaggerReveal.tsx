@@ -2,7 +2,7 @@ import { motion, type Variants } from "framer-motion";
 import { useMemo } from "react";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { heroStaggerContainer, heroWordReveal } from "@/lib/animation-variants";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
 
 interface StaggerRevealProps {
   children: string;
@@ -26,8 +26,8 @@ const motionComponents = {
 export function StaggerReveal({
   children,
   className,
-  variants = heroStaggerContainer,
-  childVariants = heroWordReveal,
+  variants,
+  childVariants,
   delay,
   staggerDelay,
   as = "div",
@@ -35,6 +35,9 @@ export function StaggerReveal({
 }: StaggerRevealProps) {
   const { reducedMotion } = useAnimationContext();
   const isMobile = useIsMobile();
+  const motionVars = useMotionVariants();
+  const containerBase = variants ?? motionVars.heroStaggerContainer;
+  const childBase = childVariants ?? motionVars.heroWordReveal;
 
   const items = useMemo(
     () => (mode === "letter" ? children.split("") : children.split(" ")),
@@ -57,7 +60,7 @@ export function StaggerReveal({
             },
           },
         }
-      : variants;
+      : containerBase;
 
   const Comp = motionComponents[as];
 
@@ -71,7 +74,7 @@ export function StaggerReveal({
       {items.map((item, i) => (
         <motion.span
           key={`${item}-${i}`}
-          variants={childVariants}
+          variants={childBase}
           className="inline-block"
           style={{
             transformOrigin: "bottom",

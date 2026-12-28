@@ -4,10 +4,13 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import { CVReadMenu } from "@/components/cv/CVReadMenu";
+import { MobileMenuPanel } from "@/components/nav/MobileMenuPanel";
+import { NavArrivalRule } from "@/components/nav/NavArrivalRule";
+import { NavProgress } from "@/components/nav/NavProgress";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { useScrollSpy } from "@/hooks/use-scrollspy";
-import { springTransition } from "@/lib/animation-variants";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
 import { identity } from "@/data/profile";
 
 const ModeToggle = () => {
@@ -73,8 +76,12 @@ const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const { reducedMotion } = useAnimationContext();
+  const { springTransition } = useMotionVariants();
   const activeId = useScrollSpy(sectionIds);
   const scrollTick = useRef(false);
+  /* 02: every deliberate navigation bumps this, and the rule plays once */
+  const [arrival, setArrival] = useState(0);
+  const announceArrival = () => setArrival((value) => value + 1);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -89,10 +96,17 @@ const Navbar = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  /* a deep link or a back/forward jump lands you somewhere too */
+  useEffect(() => {
+    const onHashChange = () => setArrival((value) => value + 1);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
   // The reference's Contact control: an inverted pill (ink ground, page-colour
   // label), which flips to black-on-white in light mode without a second style.
   const contactPill =
-    "inline-flex h-9 items-center rounded-lg bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-85";
+    "uv-press inline-flex h-9 items-center rounded-lg bg-foreground px-4 text-sm font-medium text-background hover:opacity-85";
 
   return (
     <header className="fixed inset-x-0 top-0 z-[100]">
@@ -108,11 +122,14 @@ const Navbar = () => {
             : "border-transparent bg-transparent",
         )}
       >
+        <NavProgress />
+        <NavArrivalRule trigger={arrival} />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-[72px] items-center justify-between gap-4">
             {/* Wordmark: the reference's two-line lockup. */}
             <a
               href="#home"
+              onClick={announceArrival}
               className="flex flex-col leading-none transition-opacity hover:opacity-80"
               aria-label={`${identity.name.display} — home`}
             >
@@ -132,6 +149,7 @@ const Navbar = () => {
                   <a
                     key={link.name}
                     href={link.href}
+                    onClick={announceArrival}
                     className={cn(
                       "relative py-1 text-sm font-medium tracking-wide transition-colors",
                       isActive ? "text-accent-strong" : "text-muted-foreground hover:text-foreground",
@@ -183,57 +201,39 @@ const Navbar = () => {
           </div>
         </div>
 
-        {/* Mobile dropdown */}
+        {/* 03: the sheet unrolls from the bar it hangs off */}
         <AnimatePresence>
           {isOpen && (
-            <motion.div
-              initial={reducedMotion ? {} : { opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? {} : { opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute inset-x-0 top-full z-[110] max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-border/70 bg-background/95 px-6 py-5 shadow-2xl backdrop-blur-md md:hidden"
-              id="mobile-nav-menu"
+            <MobileMenuPanel
+              items={links}
+              activeId={activeId}
+              onNavigate={() => {
+                setIsOpen(false);
+                announceArrival();
+              }}
             >
-              <div className="flex flex-col gap-2">
-                {links.map((link) => {
-                  const isActive = activeId === link.href.slice(1);
-                  return (
-                    <a
-                      key={link.name}
-                      href={link.href}
-                      className={cn(
-                        "rounded-lg py-2.5 text-center text-base font-semibold transition-colors",
-                        isActive
-                          ? "bg-primary/10 text-accent-strong"
-                          : "text-foreground hover:bg-secondary/50 hover:text-accent-strong",
-                      )}
-                      onClick={() => setIsOpen(false)}
-                    >
-                      {link.name}
-                    </a>
-                  );
-                })}
-
-                <div
-                  className="mt-3 grid grid-cols-2 gap-3 border-t border-border/50 pt-4"
-                  role="group"
-                  aria-label="CV and contact actions"
+              <div
+                className="mt-3 grid grid-cols-2 gap-3 border-t border-border/50 pt-4"
+                role="group"
+                aria-label="CV and contact actions"
+              >
+                <CVReadMenu
+                  className="h-11 w-full justify-center text-sm"
+                  onAction={() => setIsOpen(false)}
+                  align="start"
+                />
+                <a
+                  href="#contact"
+                  className="uv-press flex h-11 items-center justify-center rounded-lg bg-foreground text-sm font-medium text-background transition-opacity hover:opacity-85"
+                  onClick={() => {
+                    setIsOpen(false);
+                    announceArrival();
+                  }}
                 >
-                  <CVReadMenu
-                    className="h-11 w-full justify-center text-sm"
-                    onAction={() => setIsOpen(false)}
-                    align="start"
-                  />
-                  <a
-                    href="#contact"
-                    className="flex h-11 items-center justify-center rounded-lg bg-foreground text-sm font-medium text-background transition-opacity hover:opacity-85"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    Contact
-                  </a>
-                </div>
+                  Contact
+                </a>
               </div>
-            </motion.div>
+            </MobileMenuPanel>
           )}
         </AnimatePresence>
       </nav>

@@ -76,6 +76,28 @@ export default {
 			colors: 'color, background-color, border-color, text-decoration-color, fill, stroke',
 			interaction: 'color, background-color, border-color, box-shadow, transform, opacity'
 		},
+		// The motion tokens from index.css, mapped so a utility class reads the
+		// same number the CSS and the variants read. No duration lives here.
+		transitionDuration: {
+			enter: 'var(--motion-enter)',
+			exit: 'var(--motion-exit)',
+			move: 'var(--motion-move)',
+			reveal: 'var(--motion-reveal)',
+			hover: 'var(--motion-hover)',
+			press: 'var(--motion-press)',
+			release: 'var(--motion-release)',
+			pop: 'var(--motion-pop)'
+		},
+		transitionTimingFunction: {
+			'motion-out': 'var(--motion-ease-out)',
+			'motion-in': 'var(--motion-ease-in)',
+			'motion-move': 'var(--motion-ease-move)',
+			'motion-quint': 'var(--motion-ease-quint)',
+			'motion-back': 'var(--motion-ease-back)'
+		},
+		transitionDelay: {
+			stagger: 'var(--motion-stagger)'
+		},
   		keyframes: {
   			'accordion-down': {
   				from: {

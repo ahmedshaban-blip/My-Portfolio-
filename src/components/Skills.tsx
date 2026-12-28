@@ -47,7 +47,7 @@ const Skills = () => {
   // the accent step on hover. `text-accent-strong` is the token solved for
   // text that sits on an accent-tinted fill.
   const chip =
-    "px-3 py-1.5 text-xs font-medium rounded-full border border-border/45 bg-secondary/40 text-muted-foreground hover:bg-primary/15 hover:text-accent-strong hover:border-primary/40 transition-colors duration-200 cursor-default";
+    "uv-lift px-3 py-1.5 text-xs font-medium rounded-full border border-border/45 bg-secondary/40 text-muted-foreground hover:bg-primary/15 hover:text-accent-strong hover:border-primary/40 cursor-default";
 
   return (
     <section id="skills" className="section-padding relative">

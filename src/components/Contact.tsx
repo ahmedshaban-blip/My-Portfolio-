@@ -785,7 +785,7 @@ const Contact = () => {
                   >
                     {copied ? (
                       <>
-                        <Check className="mr-2 h-4 w-4 text-success" />
+                        <Check className="uv-check mr-2 h-4 w-4 text-success" />
                         Email Copied
                       </>
                     ) : (

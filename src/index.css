@@ -1,3 +1,4 @@
+@import "./styles/motion.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -352,6 +353,150 @@ nav button {
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 96px;
+}
+
+
+/* ---------- motion: one scale, three modes (web-motion-design §6) ----------
+   Every duration, distance and stagger on the site comes from these names.
+   Calm is reserved, Medium is the product default, Bold is expressive. A
+   component never carries a number of its own. */
+:root {
+  --motion-enter: 600ms;
+  --motion-exit: 400ms;
+  --motion-move: 320ms;
+  --motion-distance: 16px;
+  --motion-scale-from: 0.92;
+  --motion-stagger: 35ms;
+  --motion-max-staggered: 5;
+  --motion-hero: 380ms;
+  --motion-parallax: 0.15;
+  --motion-reveal: 220ms;
+  --motion-reveal-distance: 12px;
+  --motion-sheet-in: 600ms;
+  --motion-sheet-out: 400ms;
+  --motion-arrival: 380ms;
+  --motion-hover: 120ms;
+  --motion-press: 120ms;
+  --motion-release: 220ms;
+  --motion-press-scale: 0.97;
+  --motion-pop: 220ms;
+  --motion-pop-scale: 1.05;
+  --motion-nudge: 2px;
+  --motion-lift: 2px;
+  --motion-fan: 4deg;
+  --motion-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --motion-ease-in: cubic-bezier(0.32, 0, 0.67, 0);
+  --motion-ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-ease-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html[data-motion="calm"] {
+  --motion-enter: 250ms;
+  --motion-exit: 200ms;
+  --motion-move: 220ms;
+  --motion-distance: 8px;
+  --motion-scale-from: 0.96;
+  --motion-stagger: 0ms;
+  --motion-max-staggered: 1;
+  --motion-hero: 0ms;
+  --motion-parallax: 0;
+  --motion-reveal: 1ms;
+  --motion-reveal-distance: 0px;
+  --motion-sheet-in: 260ms;
+  --motion-sheet-out: 200ms;
+  --motion-arrival: 1ms;
+  --motion-hover: 80ms;
+  --motion-press: 80ms;
+  --motion-release: 140ms;
+  --motion-press-scale: 1;
+  --motion-pop: 150ms;
+  --motion-pop-scale: 1;
+  --motion-nudge: 0px;
+  --motion-lift: 0px;
+  --motion-fan: 0deg;
+}
+
+html[data-motion="bold"] {
+  --motion-enter: 950ms;
+  --motion-exit: 500ms;
+  --motion-move: 450ms;
+  --motion-distance: 26px;
+  --motion-scale-from: 0.85;
+  --motion-stagger: 55ms;
+  --motion-max-staggered: 6;
+  --motion-hero: 520ms;
+  --motion-parallax: 0.3;
+  --motion-reveal: 320ms;
+  --motion-reveal-distance: 20px;
+  --motion-sheet-in: 950ms;
+  --motion-sheet-out: 500ms;
+  --motion-arrival: 380ms;
+  --motion-hover: 160ms;
+  --motion-press: 160ms;
+  --motion-release: 260ms;
+  --motion-press-scale: 0.95;
+  --motion-pop: 320ms;
+  --motion-pop-scale: 1.08;
+  --motion-nudge: 3px;
+  --motion-lift: 3px;
+  --motion-fan: 6deg;
+  --motion-ease-out: var(--motion-ease-quint);
+}
+
+/* The app-level switch and the OS setting land on the same names, so every
+   animation is gated by one rule: state changes stay, travel and stagger go. */
+html.reduced-motion,
+html.reduced-motion[data-motion] {
+  --motion-enter: 1ms;
+  --motion-exit: 1ms;
+  --motion-move: 1ms;
+  --motion-distance: 0px;
+  --motion-scale-from: 1;
+  --motion-stagger: 0ms;
+  --motion-hero: 0ms;
+  --motion-parallax: 0;
+  --motion-reveal: 1ms;
+  --motion-reveal-distance: 0px;
+  --motion-sheet-in: 1ms;
+  --motion-sheet-out: 1ms;
+  --motion-arrival: 1ms;
+  --motion-hover: 1ms;
+  --motion-press: 1ms;
+  --motion-release: 1ms;
+  --motion-press-scale: 1;
+  --motion-pop: 1ms;
+  --motion-pop-scale: 1;
+  --motion-nudge: 0px;
+  --motion-lift: 0px;
+  --motion-fan: 0deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-enter: 1ms;
+    --motion-exit: 1ms;
+    --motion-move: 1ms;
+    --motion-distance: 0px;
+    --motion-scale-from: 1;
+    --motion-stagger: 0ms;
+    --motion-hero: 0ms;
+    --motion-parallax: 0;
+    --motion-reveal: 1ms;
+    --motion-reveal-distance: 0px;
+    --motion-sheet-in: 1ms;
+    --motion-sheet-out: 1ms;
+    --motion-arrival: 1ms;
+    --motion-hover: 1ms;
+    --motion-press: 1ms;
+    --motion-release: 1ms;
+    --motion-press-scale: 1;
+    --motion-pop: 1ms;
+    --motion-pop-scale: 1;
+    --motion-nudge: 0px;
+    --motion-lift: 0px;
+    --motion-fan: 0deg;
+  }
 }
 
 /* App-level reduced-motion toggle mirrors the OS-level media query */

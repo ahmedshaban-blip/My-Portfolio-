@@ -1,0 +1,187 @@
+/* Component-level motion. Every value comes from the --motion-* tokens in
+   index.css, so a mode switch changes these without touching a component.
+   Only transform, opacity and colour are animated. */
+
+/* 11 — a menu row answers the pointer: fill, icon nudge, accent rail */
+.uv-menu-item {
+  position: relative;
+  transition-property: background-color, transform;
+  transition-duration: var(--motion-hover), var(--motion-press);
+  transition-timing-function: var(--motion-ease-out), var(--motion-ease-out);
+}
+.uv-menu-item::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.375rem;
+  inset-inline-start: 0;
+  width: 2px;
+  border-radius: 9999px;
+  background: oklch(var(--primary));
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: var(--motion-hover);
+  transition-timing-function: var(--motion-ease-out);
+}
+.uv-menu-item .uv-menu-icon {
+  transition-property: translate;
+  transition-duration: var(--motion-hover);
+  transition-timing-function: var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .uv-menu-item:hover {
+    background-color: oklch(var(--primary) / 0.1);
+  }
+  .uv-menu-item:hover .uv-menu-icon {
+    translate: var(--motion-nudge) 0;
+  }
+}
+.uv-menu-item:focus-visible {
+  background-color: oklch(var(--primary) / 0.1);
+}
+.uv-menu-item:hover::before,
+.uv-menu-item:focus-visible::before {
+  opacity: 1;
+}
+.uv-menu-item:active {
+  scale: var(--motion-press-scale);
+  transition-duration: var(--motion-press);
+}
+[dir="rtl"] .uv-menu-item:hover .uv-menu-icon {
+  translate: calc(-1 * var(--motion-nudge)) 0;
+}
+
+/* 12 — press in fast, settle back slow. Asymmetric on purpose: the press uses
+   the short clock, the release the long one. */
+.uv-press {
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: var(--motion-release), var(--motion-hover), var(--motion-hover), var(--motion-hover);
+  transition-timing-function: var(--motion-ease-out), var(--motion-ease-out), var(--motion-ease-out), var(--motion-ease-out);
+}
+.uv-press:active {
+  scale: var(--motion-press-scale);
+  transition-duration: var(--motion-press), var(--motion-hover), var(--motion-hover), var(--motion-hover);
+}
+
+/* 14 — chips and icon discs lift; colour only under reduced motion, because
+   the lift is 0px there. */
+.uv-lift {
+  transition-property: translate, background-color, border-color, color, transform;
+  transition-duration: var(--motion-hover);
+  transition-timing-function: var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .uv-lift:hover {
+    translate: 0 calc(-1 * var(--motion-lift));
+  }
+}
+.uv-lift:active {
+  translate: 0 0;
+  scale: var(--motion-press-scale);
+  transition-duration: var(--motion-press);
+}
+
+/* 13 — the copy control's check lands with a small pop */
+@keyframes uv-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.uv-check {
+  animation-name: uv-check-pop;
+  animation-duration: var(--motion-pop);
+  animation-timing-function: var(--motion-ease-out);
+  animation-fill-mode: both;
+}
+
+/* 02 — the arrival rule: one 1px accent line that runs across the bar once */
+@keyframes uv-rule-run {
+  from {
+    transform: scaleX(0);
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+.uv-arrival-rule {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: oklch(var(--primary));
+  transform-origin: left center;
+  pointer-events: none;
+  animation-name: uv-rule-run;
+  animation-duration: var(--motion-arrival);
+  animation-timing-function: var(--motion-ease-out);
+  animation-fill-mode: both;
+}
+[dir="rtl"] .uv-arrival-rule {
+  transform-origin: right center;
+}
+
+/* 07 — a reading hairline on the bar, driven by the page's scroll progress.
+   No scroll listener: the browser runs this off the main thread. Where scroll
+   timelines are missing the line simply is not drawn. */
+.uv-read-line {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: oklch(var(--primary));
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  display: none;
+}
+[dir="rtl"] .uv-read-line {
+  transform-origin: right center;
+}
+@supports (animation-timeline: scroll()) {
+  .uv-read-line {
+    display: block;
+    animation-name: uv-read-line;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root block);
+  }
+}
+@keyframes uv-read-line {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* 06 — the fan turns a few degrees as the page moves */
+.uv-fan {
+  transform: rotate(0deg);
+  will-change: auto;
+}
+@supports (animation-timeline: scroll()) {
+  .uv-fan {
+    animation-name: uv-fan-turn;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root block);
+  }
+}
+@keyframes uv-fan-turn {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(var(--motion-fan));
+  }
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Download, ExternalLink, FileText, Globe, Smartphone } from "lucide-react";
+import { CVMenuItem } from "@/components/cv/CVMenuItem";
 import { Button } from "@/components/ui/button";
 import { CV_CONFIG, type CVTrack } from "@/config/cv";
 import { CV_TRACKS } from "@/lib/cv-view";
@@ -207,32 +208,24 @@ export function CVReadMenu({ label = "CV", chips = false, className, onAction, a
                     {CV_CONFIG[track].label}
                   </span>
                 </div>
-                <button
-                  ref={(node) => {
+                <CVMenuItem
+                  icon={ExternalLink}
+                  label="Read in a new tab"
+                  index={groupIndex * 2}
+                  buttonRef={(node) => {
                     itemRefs.current[groupIndex * 2] = node;
                   }}
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  onClick={() => handleAction(track, "read")}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-none"
-                >
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="text-sm text-foreground">Read in a new tab</span>
-                </button>
-                <button
-                  ref={(node) => {
+                  onSelect={() => handleAction(track, "read")}
+                />
+                <CVMenuItem
+                  icon={Download}
+                  label="Download PDF"
+                  index={groupIndex * 2 + 1}
+                  buttonRef={(node) => {
                     itemRefs.current[groupIndex * 2 + 1] = node;
                   }}
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  onClick={() => handleAction(track, "download")}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-none"
-                >
-                  <Download className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="text-sm text-foreground">Download PDF</span>
-                </button>
+                  onSelect={() => handleAction(track, "download")}
+                />
               </div>
               );
             })}

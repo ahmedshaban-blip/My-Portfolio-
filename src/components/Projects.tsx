@@ -26,7 +26,7 @@ import {
 import { HoverCard } from "@/components/animations/HoverCard";
 import { SectionHeading } from "@/components/SectionHeading";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
-import { staggerContainer, staggerItem, plateTransition, indexRuleTransition, sheetTransition, stepTransition } from "@/lib/animation-variants";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
 import { flutterProjects, frontendProjects, type Project, type DemoKind } from "@/data/projects";
 import { cn } from "@/lib/utils";
 
@@ -196,6 +196,7 @@ const ProjectCard = memo(function ProjectCard({
   onSelect: (p: Project) => void;
   onFullscreen: (p: Project) => void;
 }) {
+  const { plateTransition } = useMotionVariants();
   const open = () => onSelect(project);
 
   /**
@@ -481,6 +482,7 @@ function InlineViewer({
   onExpand: () => void;
   reducedMotion: boolean;
 }) {
+  const { plateTransition, stepTransition } = useMotionVariants();
   const images = useMemo(
     () => (project.screenshots.length > 0 ? project.screenshots : [project.coverImage]),
     [project.screenshots, project.coverImage],
@@ -651,6 +653,7 @@ function Lightbox({
   onClose: () => void;
   reducedMotion: boolean;
 }) {
+  const { sheetTransition } = useMotionVariants();
   const images = useMemo(
     () => (project.screenshots.length > 0 ? project.screenshots : [project.coverImage]),
     [project.screenshots, project.coverImage],
@@ -1221,6 +1224,7 @@ const DialogFeatures = memo(function DialogFeatures({ project }: { project: Proj
 
 const Projects = () => {
   const { reducedMotion } = useAnimationContext();
+  const { indexRuleTransition, staggerContainer, staggerItem, sheetTransition } = useMotionVariants();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState<TabValue>(() => {
     const tabParam = searchParams.get("tab");

@@ -10,7 +10,7 @@ import { CV_CONFIG, type CVTrack } from "@/config/cv";
 import { DEFAULT_CV_TRACK, isCVTrack, parseCVTrack } from "@/lib/cv-view";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
-import { fadeUp, staggerContainer, staggerItem } from "@/lib/animation-variants";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
 import { downloadCV } from "@/lib/utils";
 import { hasFinePointer } from "@/lib/pointer";
 
@@ -22,6 +22,7 @@ import { hasFinePointer } from "@/lib/pointer";
  * lazy route chunk, so it never contributes to the home page's first paint.
  */
 const CVView = () => {
+  const { staggerContainer, staggerItem } = useMotionVariants();
   const [searchParams, setSearchParams] = useSearchParams();
   const { reducedMotion } = useAnimationContext();
   const isMobile = useIsMobile();

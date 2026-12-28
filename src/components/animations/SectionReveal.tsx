@@ -1,14 +1,8 @@
 import { motion, type Variants } from "framer-motion";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
 import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  sectionCard,
-  sectionStagger,
-  sectionViewport,
-  directionVariant,
-  directionVariantMobile,
-  type RevealDirection,
-} from "@/lib/animation-variants";
+import { sectionViewport, type RevealDirection } from "@/lib/animation-variants";
+import { useMotionVariants } from "@/hooks/useMotionVariants";
 
 /**
  * A section's own arrival.
@@ -33,6 +27,7 @@ export function SectionReveal({
   children: React.ReactNode;
 }) {
   const { reducedMotion } = useAnimationContext();
+  const { sectionStagger } = useMotionVariants();
 
   if (reducedMotion) {
     return <div className={className}>{children}</div>;
@@ -71,6 +66,7 @@ export function SectionItem({
 }) {
   const { reducedMotion } = useAnimationContext();
   const isMobile = useIsMobile();
+  const { sectionCard, directionVariant, directionVariantMobile } = useMotionVariants();
 
   if (reducedMotion) {
     return <div className={className}>{children}</div>;

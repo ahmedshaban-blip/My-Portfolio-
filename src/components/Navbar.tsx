@@ -7,6 +7,7 @@ import { CVReadMenu } from "@/components/cv/CVReadMenu";
 import { MobileMenuPanel } from "@/components/nav/MobileMenuPanel";
 import { NavArrivalRule } from "@/components/nav/NavArrivalRule";
 import { NavProgress } from "@/components/nav/NavProgress";
+import { MotionModeToggle } from "@/components/nav/MotionModeToggle";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { useScrollSpy } from "@/hooks/use-scrollspy";
@@ -176,6 +177,7 @@ const Navbar = () => {
 
             {/* Desktop actions: quiet controls, then the reference's Contact pill. */}
             <div className="hidden items-center gap-2 md:flex">
+              <MotionModeToggle />
               <ReducedMotionToggle />
               <ModeToggle />
               <CVReadMenu className="h-9 px-4 text-sm" />
@@ -186,6 +188,7 @@ const Navbar = () => {
 
             {/* Mobile menu icon */}
             <div className="flex items-center gap-1 md:hidden">
+              <MotionModeToggle />
               <ReducedMotionToggle />
               <ModeToggle />
               <button

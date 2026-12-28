@@ -26,6 +26,7 @@ import { SectionReveal, SectionItem } from "@/components/animations/SectionRevea
 import { SectionHeading } from "@/components/SectionHeading";
 import { Magnetic } from "@/components/animations/Magnetic";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
+import { useMotionTokens } from "@/hooks/useMotionTokens";
 import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -139,6 +140,7 @@ function MessageCounter({ control }: { control: Control<ContactForm> }) {
 }
 
 const Contact = () => {
+  const contactMotion = useMotionTokens();
   const [copied, setCopied] = useState(false);
   const [deliveryFallback, setDeliveryFallback] = useState(false);
   const [sentSuccess, setSentSuccess] = useState(false);
@@ -613,7 +615,7 @@ const Contact = () => {
                                 initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -4 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-                                transition={{ duration: 0.18 }}
+                                transition={{ duration: contactMotion.move }}
                                 className="group flex items-center gap-3 rounded-xl border border-border/70 bg-card/85 p-2.5 transition-colors hover:border-primary/45"
                               >
                                 {isImg ? (
@@ -730,7 +732,7 @@ const Contact = () => {
                         initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                        transition={{ duration: 0.2 }}
+                        transition={{ duration: contactMotion.pop }}
                         className="flex items-start gap-2.5 rounded-xl border border-success/40 bg-success/10 p-3.5 text-xs leading-relaxed text-foreground"
                       >
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
@@ -812,7 +814,7 @@ const Contact = () => {
             initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: contactMotion.exit }}
             onClick={() => setPreviewItem(null)}
             className="fixed inset-0 z-[120] flex items-center justify-center bg-background/85 p-4 backdrop-blur-sm"
           >
@@ -820,7 +822,7 @@ const Contact = () => {
               initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: contactMotion.move }}
               onClick={(e) => e.stopPropagation()}
               className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
             >

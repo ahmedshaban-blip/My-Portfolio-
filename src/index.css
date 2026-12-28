@@ -356,34 +356,38 @@ html {
 }
 
 
-/* ---------- motion: one scale, three modes (web-motion-design §6) ----------
-   Every duration, distance and stagger on the site comes from these names.
-   Calm is reserved, Medium is the product default, Bold is expressive. A
-   component never carries a number of its own. */
+/* ---------- motion: one scale, three modes (web-motion-design) ----------
+   The numbers are the skill's mode table, not values invented here. Calm is
+   three quarters of Medium in the skill, so the gap between the three sets is
+   small on purpose. Every duration, distance and stagger on the site comes
+   from these names; a component never carries a number of its own.
+   The skill has no "move" row: content arriving inside a surface uses the
+   reveal clock, which is what --motion-move points at. */
 :root {
-  --motion-enter: 600ms;
-  --motion-exit: 400ms;
+  --motion-enter: 950ms;
+  --motion-exit: 500ms;
   --motion-move: 320ms;
-  --motion-distance: 16px;
+  --motion-distance: 26px;
   --motion-scale-from: 0.92;
-  --motion-stagger: 35ms;
+  --motion-stagger: 55ms;
   --motion-max-staggered: 5;
-  --motion-hero: 380ms;
+  --motion-hero: 520ms;
   --motion-parallax: 0.15;
-  --motion-reveal: 220ms;
-  --motion-reveal-distance: 12px;
-  --motion-sheet-in: 600ms;
-  --motion-sheet-out: 400ms;
-  --motion-arrival: 380ms;
-  --motion-hover: 120ms;
-  --motion-press: 120ms;
-  --motion-release: 220ms;
-  --motion-press-scale: 0.97;
+  --motion-reveal: 320ms;
+  --motion-reveal-distance: 26px;
+  --motion-sheet-in: 950ms;
+  --motion-sheet-out: 500ms;
+  --motion-arrival: 520ms;
+  --motion-hover: 160ms;
+  --motion-press: 160ms;
+  --motion-release: 260ms;
+  --motion-press-scale: 0.98;
   --motion-pop: 220ms;
   --motion-pop-scale: 1.05;
-  --motion-nudge: 2px;
-  --motion-lift: 2px;
-  --motion-fan: 4deg;
+  --motion-nudge: 3px;
+  --motion-lift: 3px;
+  --motion-fan: 6deg;
+  --motion-enter-cap: 1000ms;
   --motion-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
   --motion-ease-in: cubic-bezier(0.32, 0, 0.67, 0);
   --motion-ease-move: cubic-bezier(0.65, 0, 0.35, 1);
@@ -392,55 +396,57 @@ html {
 }
 
 html[data-motion="calm"] {
-  --motion-enter: 250ms;
-  --motion-exit: 200ms;
-  --motion-move: 220ms;
-  --motion-distance: 8px;
+  --motion-enter: 700ms;
+  --motion-exit: 375ms;
+  --motion-move: 240ms;
+  --motion-distance: 20px;
   --motion-scale-from: 0.96;
-  --motion-stagger: 0ms;
-  --motion-max-staggered: 1;
-  --motion-hero: 0ms;
+  --motion-stagger: 40ms;
+  --motion-max-staggered: 5;
+  --motion-hero: 390ms;
   --motion-parallax: 0;
-  --motion-reveal: 1ms;
-  --motion-reveal-distance: 0px;
-  --motion-sheet-in: 260ms;
-  --motion-sheet-out: 200ms;
-  --motion-arrival: 1ms;
-  --motion-hover: 80ms;
-  --motion-press: 80ms;
-  --motion-release: 140ms;
-  --motion-press-scale: 1;
-  --motion-pop: 150ms;
-  --motion-pop-scale: 1;
-  --motion-nudge: 0px;
-  --motion-lift: 0px;
-  --motion-fan: 0deg;
+  --motion-reveal: 240ms;
+  --motion-reveal-distance: 20px;
+  --motion-sheet-in: 700ms;
+  --motion-sheet-out: 375ms;
+  --motion-arrival: 390ms;
+  --motion-hover: 120ms;
+  --motion-press: 120ms;
+  --motion-release: 200ms;
+  --motion-press-scale: 0.99;
+  --motion-pop: 165ms;
+  --motion-pop-scale: 1.03;
+  --motion-nudge: 2px;
+  --motion-lift: 2px;
+  --motion-fan: 4deg;
+  --motion-enter-cap: 700ms;
 }
 
 html[data-motion="bold"] {
-  --motion-enter: 950ms;
-  --motion-exit: 500ms;
-  --motion-move: 450ms;
-  --motion-distance: 26px;
+  --motion-enter: 1100ms;
+  --motion-exit: 620ms;
+  --motion-move: 550ms;
+  --motion-distance: 36px;
   --motion-scale-from: 0.85;
-  --motion-stagger: 55ms;
+  --motion-stagger: 65ms;
   --motion-max-staggered: 6;
-  --motion-hero: 520ms;
+  --motion-hero: 650ms;
   --motion-parallax: 0.3;
-  --motion-reveal: 320ms;
-  --motion-reveal-distance: 20px;
-  --motion-sheet-in: 950ms;
-  --motion-sheet-out: 500ms;
-  --motion-arrival: 380ms;
-  --motion-hover: 160ms;
-  --motion-press: 160ms;
-  --motion-release: 260ms;
+  --motion-reveal: 550ms;
+  --motion-reveal-distance: 36px;
+  --motion-sheet-in: 1100ms;
+  --motion-sheet-out: 620ms;
+  --motion-arrival: 650ms;
+  --motion-hover: 260ms;
+  --motion-press: 260ms;
+  --motion-release: 390ms;
   --motion-press-scale: 0.95;
-  --motion-pop: 320ms;
-  --motion-pop-scale: 1.08;
-  --motion-nudge: 3px;
-  --motion-lift: 3px;
-  --motion-fan: 6deg;
+  --motion-pop: 350ms;
+  --motion-pop-scale: 1.1;
+  --motion-nudge: 6px;
+  --motion-lift: 5px;
+  --motion-fan: 11deg;
+  --motion-enter-cap: 1200ms;
   --motion-ease-out: var(--motion-ease-quint);
 }
 
@@ -454,6 +460,7 @@ html.reduced-motion[data-motion] {
   --motion-distance: 0px;
   --motion-scale-from: 1;
   --motion-stagger: 0ms;
+  --motion-max-staggered: 1;
   --motion-hero: 0ms;
   --motion-parallax: 0;
   --motion-reveal: 1ms;
@@ -470,6 +477,7 @@ html.reduced-motion[data-motion] {
   --motion-nudge: 0px;
   --motion-lift: 0px;
   --motion-fan: 0deg;
+  --motion-enter-cap: 1ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -480,6 +488,7 @@ html.reduced-motion[data-motion] {
     --motion-distance: 0px;
     --motion-scale-from: 1;
     --motion-stagger: 0ms;
+    --motion-max-staggered: 1;
     --motion-hero: 0ms;
     --motion-parallax: 0;
     --motion-reveal: 1ms;
@@ -496,6 +505,7 @@ html.reduced-motion[data-motion] {
     --motion-nudge: 0px;
     --motion-lift: 0px;
     --motion-fan: 0deg;
+    --motion-enter-cap: 1ms;
   }
 }
 

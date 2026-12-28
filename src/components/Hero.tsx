@@ -5,6 +5,7 @@ import { StaggerReveal } from "@/components/animations/StaggerReveal";
 import { Magnetic } from "@/components/animations/Magnetic";
 import { CVReadMenu } from "@/components/cv/CVReadMenu";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
+import { useMotionTokens } from "@/hooks/useMotionTokens";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { Segments } from "@/components/Segments";
 import {
@@ -29,14 +30,15 @@ const heroSectionStagger = {
   },
 };
 
-const heroElementFadeUp = {
-  hidden: { opacity: 0, y: 16 },
+/** Built from the motion tokens in the component, so the hero cannot drift. */
+const heroElementFadeUp = (t: { distance: number; enter: number }) => ({
+  hidden: { opacity: 0, y: t.distance },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.45, ease: heroEntranceEase },
+    transition: { duration: t.enter, ease: heroEntranceEase },
   },
-};
+});
 
 /**
  * PERFORMANCE: the <h1> is the LCP element. Fading it in from `opacity: 0`
@@ -44,13 +46,14 @@ const heroElementFadeUp = {
  * stalled and the browser could not record LCP. Transform-only reveal paints
  * the text on the first frame and stays on the compositor.
  */
-const heroWordRise: Variants = {
+const heroWordRise = (t: { enter: number }): Variants => ({
   hidden: { y: "0.3em" },
-  visible: { y: "0em", transition: { duration: 0.5, ease: heroEntranceEase } },
-};
+  visible: { y: "0em", transition: { duration: t.enter, ease: heroEntranceEase } },
+});
 
 const Hero = () => {
   const { reducedMotion } = useAnimationContext();
+  const motionTokens = useMotionTokens();
 
   // Derived from projects data — adding/removing a Play listing updates every badge automatically.
   const playAppsCount = playStoreApps.length;
@@ -90,7 +93,7 @@ const Hero = () => {
           className="mx-auto flex max-w-3xl flex-col items-center pt-10 text-center lg:pt-16"
         >
           {/* Portrait: the reference leads with a circular bust on a lifted disc. */}
-          <motion.div variants={heroElementFadeUp}>
+          <motion.div variants={heroElementFadeUp(motionTokens)}>
             <div className="relative">
               <div
                 aria-hidden="true"
@@ -121,13 +124,13 @@ const Hero = () => {
             </div>
           </motion.div>
 
-          <motion.div variants={heroElementFadeUp} className="mt-9">
+          <motion.div variants={heroElementFadeUp(motionTokens)} className="mt-9">
             <StaggerReveal
               as="h1"
               mode="word"
               staggerDelay={0.06}
               delay={0.1}
-              childVariants={heroWordRise}
+              childVariants={heroWordRise(motionTokens)}
               className="font-display text-[clamp(2.5rem,7.2vw,4rem)] font-bold leading-[1.05] tracking-tight text-foreground"
             >
               {identity.hero.greeting}
@@ -135,20 +138,20 @@ const Hero = () => {
           </motion.div>
 
           <motion.p
-            variants={heroElementFadeUp}
+            variants={heroElementFadeUp(motionTokens)}
             className="mt-4 text-[clamp(1.2rem,3.2vw,1.7rem)] font-semibold leading-tight text-muted-foreground"
           >
             <Segments items={identity.hero.tagline} />
           </motion.p>
 
           <motion.p
-            variants={heroElementFadeUp}
+            variants={heroElementFadeUp(motionTokens)}
             className="mt-6 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-[1.0625rem]"
           >
             {identity.hero.intro}
           </motion.p>
 
-          <motion.div variants={heroElementFadeUp} className="mt-7">
+          <motion.div variants={heroElementFadeUp(motionTokens)} className="mt-7">
             <div className="inline-flex items-center gap-2.5 rounded-full border border-border/80 px-4 py-2">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75 [animation-iteration-count:3]" />
@@ -163,7 +166,7 @@ const Hero = () => {
           {/* CTA: the reference's outline pill leads; the filled pill and the CV
               menu sit beside it rather than competing with it. */}
           <motion.div
-            variants={heroElementFadeUp}
+            variants={heroElementFadeUp(motionTokens)}
             className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center"
           >
             <Magnetic strength={0.2}>
@@ -194,7 +197,7 @@ const Hero = () => {
           </motion.div>
 
           <motion.p
-            variants={heroElementFadeUp}
+            variants={heroElementFadeUp(motionTokens)}
             className="mt-7 text-sm leading-relaxed text-muted-foreground sm:text-base"
           >
             Currently, I&apos;m a{" "}
@@ -204,7 +207,7 @@ const Hero = () => {
           </motion.p>
 
           <motion.p
-            variants={heroElementFadeUp}
+            variants={heroElementFadeUp(motionTokens)}
             className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-medium text-muted-foreground"
           >
             <span className="rounded-full border border-border/60 px-3 py-1">
@@ -216,7 +219,7 @@ const Hero = () => {
           </motion.p>
 
           {/* Live proof strip: real Play Store apps, not a stat repeat */}
-          <motion.div variants={heroElementFadeUp} className="mt-6">
+          <motion.div variants={heroElementFadeUp(motionTokens)} className="mt-6">
             <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
               <Play className="h-3.5 w-3.5 text-success" aria-hidden="true" />
               <span>{playAppsLabel} live on Google Play:</span>
@@ -238,7 +241,7 @@ const Hero = () => {
             </p>
           </motion.div>
 
-          <motion.div variants={heroElementFadeUp} className="mt-8">
+          <motion.div variants={heroElementFadeUp(motionTokens)} className="mt-8">
             <div className="flex justify-center gap-6">
               {socials.map((social, i) => (
                 <Magnetic key={i} strength={0.4} radius={100}>

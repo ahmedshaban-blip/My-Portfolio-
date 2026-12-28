@@ -1,5 +1,6 @@
 import { useRef, useCallback, type MouseEvent } from "react";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
+import { useMotionTokens } from "@/hooks/useMotionTokens";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { hasFinePointer } from "@/lib/pointer";
 
@@ -61,7 +62,7 @@ export function Magnetic({
   const handleMouseLeave = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     if (ref.current) {
-      ref.current.style.transition = "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)";
+      ref.current.style.transition = `transform var(--motion-release) var(--motion-ease-out)`;
       ref.current.style.transform = "translate(0px, 0px)";
     }
   }, []);

@@ -42,6 +42,8 @@ export interface MotionTokens {
   lift: number;
   /** Degrees the fan turns across the whole page. */
   fan: number;
+  /** The cap on a whole enter sequence, for tests and reports. */
+  enterCap: number;
 }
 
 const TOKEN_NAMES: Record<keyof MotionTokens, string> = {
@@ -66,6 +68,7 @@ const TOKEN_NAMES: Record<keyof MotionTokens, string> = {
   nudge: "--motion-nudge",
   lift: "--motion-lift",
   fan: "--motion-fan",
+  enterCap: "--motion-enter-cap",
 };
 
 /** "600ms" → 0.6, "0.6s" → 0.6, "16px" → 16, "0.92" → 0.92. */
@@ -100,6 +103,7 @@ const UNITS: Record<keyof MotionTokens, "time" | "length" | "number"> = {
   nudge: "length",
   lift: "length",
   fan: "number",
+  enterCap: "time",
 };
 
 /**
@@ -139,6 +143,7 @@ export function reducedTokens(tokens: MotionTokens): MotionTokens {
     press: instant,
     release: instant,
     pop: instant,
+    enterCap: instant,
     distance: 0,
     revealDistance: 0,
     stagger: 0,

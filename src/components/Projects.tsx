@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion, useMotionValue } from "framer-motion";
+import { AnimatePresence, motion, useInView, useMotionValue } from "framer-motion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,9 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { HoverCard } from "@/components/animations/HoverCard";
+import { TabPanelReveal } from "@/components/animations/TabPanelReveal";
 import { SectionHeading } from "@/components/SectionHeading";
+import { sectionViewport } from "@/lib/animation-variants";
 import { useAnimationContext } from "@/hooks/useAnimationContext";
 import { useMotionVariants } from "@/hooks/useMotionVariants";
 import { flutterProjects, frontendProjects, type Project, type DemoKind } from "@/data/projects";
@@ -1224,7 +1226,12 @@ const DialogFeatures = memo(function DialogFeatures({ project }: { project: Proj
 
 const Projects = () => {
   const { reducedMotion } = useAnimationContext();
-  const { indexRuleTransition, staggerContainer, staggerItem, sheetTransition } = useMotionVariants();
+  const { indexRuleTransition, staggerItem, sheetTransition } = useMotionVariants();
+  // The tab area's one scroll trigger. It fires once for the section; the
+  // panels animate from their own mount (see TabPanelReveal), so switching
+  // tabs never waits for this to intersect again.
+  const tabAreaRef = useRef<HTMLDivElement>(null);
+  const sectionArrived = useInView(tabAreaRef, sectionViewport);
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState<TabValue>(() => {
     const tabParam = searchParams.get("tab");
@@ -1365,7 +1372,7 @@ const Projects = () => {
             />
           </div>
 
-          <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
+          <Tabs ref={tabAreaRef} value={tab} onValueChange={handleTabChange} className="w-full">
             <div className="mb-10 flex justify-center overflow-x-auto pb-2 md:mb-12">
               {/* One bordeaux rule travels between the collections. The same
                   shared-element mechanism as the navbar indicator, so the two
@@ -1408,14 +1415,15 @@ const Projects = () => {
               </TabsList>
             </div>
 
-            {/* PERFORMANCE: reveal on approach instead of `animate` on mount —
-                both grids previously ran 12 concurrent tweens offscreen. */}
+            {/* The section reveals once, on its own trigger (`sectionArrived`);
+                each panel animates from its own mount, so a tab switch lands
+                its cards at once. A panel that relied on its own intersection
+                stayed at opacity 0 whenever the freshly mounted grid was only
+                a sliver inside the viewport. */}
             <TabsContent value="flutter" key="flutter" asChild>
-              <motion.div
-                variants={staggerContainer}
-                initial={reducedMotion ? false : "hidden"}
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.1 }}
+              <TabPanelReveal
+                arrived={sectionArrived}
+                reducedMotion={reducedMotion}
                 className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2"
               >
                 {flutterProjects.map((project, index) => (
@@ -1430,15 +1438,13 @@ const Projects = () => {
                     />
                   </motion.div>
                 ))}
-              </motion.div>
+              </TabPanelReveal>
             </TabsContent>
 
             <TabsContent value="frontend" key="frontend" asChild>
-              <motion.div
-                variants={staggerContainer}
-                initial={reducedMotion ? false : "hidden"}
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.1 }}
+              <TabPanelReveal
+                arrived={sectionArrived}
+                reducedMotion={reducedMotion}
                 className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2"
               >
                 {frontendProjects.map((project, index) => (
@@ -1453,7 +1459,7 @@ const Projects = () => {
                     />
                   </motion.div>
                 ))}
-              </motion.div>
+              </TabPanelReveal>
             </TabsContent>
           </Tabs>
 

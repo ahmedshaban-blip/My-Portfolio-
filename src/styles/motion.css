@@ -167,7 +167,6 @@
 /* 06 — the fan turns a few degrees as the page moves */
 .uv-fan {
   transform: rotate(0deg);
-  will-change: auto;
 }
 @supports (animation-timeline: scroll()) {
   .uv-fan {

@@ -8,7 +8,9 @@ import { BackToTop } from "@/components/BackToTop";
 // stays Navbar + Hero (LCP). Min-height placeholders reserve space to keep CLS < 0.1.
 const About = lazy(() => import("@/components/About"));
 const Skills = lazy(() => import("@/components/Skills"));
-const Projects = lazy(() => import("@/components/Projects"));
+const Projects = lazy(() =>
+  import("@/components/projects/ProjectsSection").then((m) => ({ default: m.ProjectsSection })),
+);
 const Experience = lazy(() => import("@/components/Experience"));
 const Contact = lazy(() => import("@/components/Contact"));
 const Footer = lazy(() => import("@/components/Footer"));
